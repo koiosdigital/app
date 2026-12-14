@@ -47,3 +47,37 @@ test('negotiate LAN, certificate and claim separately', () => {
     assert.equal(caps.claimAccount, !['CLOCK', 'OTHER', 'EINK'].includes(model))
   }
 })
+
+import { mapLanPlayer, mapState } from '../src/lib/tranquil/transport/playerState.ts'
+
+test('LAN protobuf and cloud reports agree for every player mode and empty IDs', () => {
+  const states = ['UNSPECIFIED', 'STOPPED', 'PLAYING', 'PAUSED']
+  const modes = [
+    'UNSPECIFIED',
+    'SINGLE',
+    'PLAYLIST',
+    'PLAYLIST_LOOP',
+    'PLAYLIST_SHUFFLE',
+    'RANDOM_LOOP',
+  ]
+  for (const [state, name] of states.entries()) {
+    for (const [mode, label] of modes.entries()) {
+      const fields = {
+        currentPatternUuid: '',
+        currentPlaylistUuid: 'list',
+        progressPercent: 13,
+        patternIndex: 2,
+        playlistSize: 5,
+        feedRate: 20,
+        shuffle: false,
+        loop: true,
+      }
+      const push = mapLanPlayer({ ...fields, state, mode }, states, modes)
+      assert.deepEqual(push, mapState({ ...fields, state: name, mode: label }))
+      assert.equal(push.current_pattern_uuid, undefined)
+      assert.equal(push.current_playlist_uuid, 'list')
+      assert.equal(push.mode, mode <= 1 ? 'SINGLE_PATTERN' : label)
+      assert.equal(push.state, state === 0 ? 'STOPPED' : name)
+    }
+  }
+})

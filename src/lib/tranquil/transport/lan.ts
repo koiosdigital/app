@@ -1,3 +1,4 @@
+import { mapLanPlayer } from './playerState'
 import { sampleTransport } from './metrics'
 /**
  * Tranquil LAN transport: one table reached directly on the local network.
@@ -839,50 +840,6 @@ function rgbToHex(r: number, g: number, b: number): string {
   return `#${h(r)}${h(g)}${h(b)}`
 }
 
-/** Proto PlayerState (camelCase, numeric enums) → REST PlayerState shape. */
-function mapPlayerState(ps: {
-  state: number
-  mode: number
-  currentPatternUuid?: string
-  currentPlaylistUuid?: string
-  progressPercent: number
-  patternIndex?: number
-  playlistSize?: number
-  feedRate: number
-  shuffle: boolean
-  loop: boolean
-}): PlayerState {
-  // Map by proto enum, not raw numbers: 0 is UNSPECIFIED, so a numeric
-  // mapping starting at 0 is shifted by one (PLAYING rendered as PAUSED,
-  // STOPPED as PLAYING).
-  return {
-    state:
-      ps.state === PlayerState_PlaybackState.PLAYING
-        ? 'PLAYING'
-        : ps.state === PlayerState_PlaybackState.PAUSED
-          ? 'PAUSED'
-          : 'STOPPED',
-    mode:
-      ps.mode === PlayerState_PlayMode.PLAYLIST
-        ? 'PLAYLIST'
-        : ps.mode === PlayerState_PlayMode.PLAYLIST_LOOP
-          ? 'PLAYLIST_LOOP'
-          : ps.mode === PlayerState_PlayMode.PLAYLIST_SHUFFLE
-            ? 'PLAYLIST_SHUFFLE'
-            : ps.mode === PlayerState_PlayMode.RANDOM_LOOP
-              ? 'RANDOM_LOOP'
-              : 'SINGLE_PATTERN',
-    current_pattern_uuid: ps.currentPatternUuid,
-    current_playlist_uuid: ps.currentPlaylistUuid,
-    progress_percent: ps.progressPercent,
-    pattern_index: ps.patternIndex,
-    playlist_size: ps.playlistSize,
-    feed_rate: ps.feedRate,
-    shuffle: ps.shuffle,
-    loop: ps.loop,
-  }
-}
-
 /** Proto LEDConfig push → LedSnapshot. */
 function mapLedConfig(cfg: {
   hasLeds: boolean
@@ -1199,7 +1156,11 @@ export class LanTransport implements TranquilTransport {
 
     on('playerState', (msg) => {
       if (msg.message?.case !== 'playerState') return
-      this.emit({ type: 'playerState', state: mapPlayerState(msg.message.value), at: Date.now() })
+      this.emit({
+        type: 'playerState',
+        state: mapLanPlayer(msg.message.value, PlayerState_PlaybackState, PlayerState_PlayMode),
+        at: Date.now(),
+      })
     })
     on('ledConfig', (msg) => {
       if (msg.message?.case !== 'ledConfig') return

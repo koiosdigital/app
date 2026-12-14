@@ -29,6 +29,7 @@
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { changedSections, pollDelay } from '@/lib/polling'
+import { mapState } from './playerState'
 import { sampleTransport } from './metrics'
 import { apiFetch } from '@/lib/api/client'
 import { useNetworkStatus } from '@/composables/useNetworkStatus'
@@ -44,10 +45,7 @@ import type {
   Pattern,
   PatternsListResponse,
   PlayRequest,
-  PlayerModeEnum,
   PlayerPatchRequest,
-  PlayerState,
-  PlayerStateEnum,
   Playlist,
   PlaylistsListResponse,
   QuietHours,
@@ -167,33 +165,6 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 // --- cloud → domain mappers --------------------------------------------------
-
-function mapState(s: PlayerStateDto): PlayerState {
-  const state: PlayerStateEnum =
-    s.state === 'PLAYING' ? 'PLAYING' : s.state === 'PAUSED' ? 'PAUSED' : 'STOPPED'
-  const mode: PlayerModeEnum =
-    s.mode === 'PLAYLIST'
-      ? 'PLAYLIST'
-      : s.mode === 'PLAYLIST_LOOP'
-        ? 'PLAYLIST_LOOP'
-        : s.mode === 'PLAYLIST_SHUFFLE'
-          ? 'PLAYLIST_SHUFFLE'
-          : s.mode === 'RANDOM_LOOP'
-            ? 'RANDOM_LOOP'
-            : 'SINGLE_PATTERN'
-  return {
-    state,
-    mode,
-    current_pattern_uuid: s.currentPatternUuid || undefined,
-    current_playlist_uuid: s.currentPlaylistUuid || undefined,
-    progress_percent: Number(s.progressPercent ?? 0),
-    pattern_index: Number(s.patternIndex ?? 0),
-    playlist_size: Number(s.playlistSize ?? 0),
-    feed_rate: Number(s.feedRate ?? 0),
-    shuffle: !!s.shuffle,
-    loop: !!s.loop,
-  }
-}
 
 function mapPattern(p: Record<string, unknown>): Pattern {
   return {
