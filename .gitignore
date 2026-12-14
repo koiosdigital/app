@@ -40,3 +40,8 @@ tsconfig.node.tsbuildinfo
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+native-dist/
+stats.html
+test-results/
+playwright-report/

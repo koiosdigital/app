@@ -1,74 +1,96 @@
-# Publishes an over-the-air web bundle to the Koios App Updates server on every
-# push to main (same flow as controls_webapp — see its
-# docs/live-update-server-handoff.md §12 for the reference CI flow).
-#
-# Flow (two-step ingest):
-#   1. build web assets -> dist/ (the Capacitor webDir)
-#   2. zip dist/ into a raw artifact
-#   3. mint a Koios M2M token (client_credentials) from auth.koios.sh
-#   4. create upload slot -> POST .../uploads -> { uploadId, uploadUrl }
-#   5. PUT raw artifact   -> uploadUrl  (bearer-authed, worker-mediated — NOT presigned)
-#   6. register bundle    -> POST .../bundles { uploadId } -> normalized + checksummed
-#   7. assign to channel  -> 100% rollout, which makes it the current release
-#
-# Notes:
-#   - Admin paths are bare /v1/… (service identity is the hostname); responses are plain JSON
-#     (camelCase fields, no { data } envelope).
-#   - We use a Koios service-account token instead of GitHub OIDC.
-#   - We ship checksum-only (sign:false) until signing is verified end-to-end.
-
 name: live-update
 
 on:
+  pull_request:
   push:
     branches: [main]
-    paths-ignore: ['**/*.md']
   workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [staging, production]
+        default: staging
+        required: true
+      staged_bundle:
+        description: Signed staging bundle ID to promote from this commit
+        type: string
+        required: false
 
-# Latest commit on main wins: a newer push supersedes an in-flight publish so the
-# current release always tracks HEAD.
-concurrency:
-  group: live-update-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  publish:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: app
+      - uses: actions/checkout@v4
+        with:
+          repository: koiosdigital/device-api
+          path: device-api
+          token: ${{ secrets.DEVICE_API_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.26.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: Verify generated inputs and boot
+        working-directory: app
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm generate:api
+          pnpm build:native
+          git diff --exit-code -- src/types/api.d.ts src/icons.generated.json
+          node --test tests/*.test.mjs
+          pnpm typecheck
+          pnpm lint
+          pnpm exec playwright install --with-deps chromium
+          pnpm exec playwright test tests/boot.spec.mjs
+          (cd native-dist && zip -qr -X ../bundle.zip .)
+          test "$(wc -c < bundle.zip)" -le 1600000
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.channel == 'staging'
+        with:
+          name: checked-bundle
+          path: app/bundle.zip
+
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: ${{ inputs.channel }}
+    concurrency: koios-live-update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       API_BASE: https://app-updates.api.koios.sh
       AUTH_BASE: https://auth.koios.sh
       APP_ID: dc8b2938-7719-4e32-aa65-8cc1215a3bd0
-      CHANNEL: production
+      CHANNEL: ${{ inputs.channel }}
+      BUNDLE_ID: ${{ inputs.staged_bundle }}
+      KEY_ID: ${{ vars.OTA_SIGNING_KEY_ID || '3c9ed6d7-7bc5-4bac-b83c-7a4de3be381d' }}
+      MIN_BUILD: ${{ vars.OTA_MIN_VERSION_CODE || '54' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: inputs.channel == 'staging'
         with:
-          # postinstall runs `buf generate` against src/protobufs
-          submodules: true
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - name: Build web bundle
-        # `pnpm build` also runs `npx cap sync`, which needs the native
-        # toolchains — we only need the web assets here.
-        run: pnpm exec vite build
-
-      - name: Package bundle
-        id: pkg
+          name: checked-bundle
+      - name: Require a provisioned signing key and compatible native build
         run: |
           set -euo pipefail
-          # {epoch}-{shortsha}: unique per publish, never reused (handoff §2/§3.7).
-          BUNDLE_ID="$(date +%s)-${GITHUB_SHA::8}"
-          ( cd dist && zip -qr -X ../bundle.zip . )
-          echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
-          echo "Packaged bundle $BUNDLE_ID ($(du -h bundle.zip | cut -f1))"
+          [[ -n "$KEY_ID" && "$MIN_BUILD" =~ ^[1-9][0-9]*$ && "$MIN_BUILD" -ge 54 ]]
+          if [[ "$CHANNEL" == staging ]]; then
+            echo "BUNDLE_ID=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+          else
+            [[ "$BUNDLE_ID" =~ ^[0-9]+-[0-9]+-[a-f0-9]{12}$ && "$BUNDLE_ID" == *-"${GITHUB_SHA::12}" ]]
+          fi
 
       - name: Mint Koios M2M token
         id: auth
@@ -92,6 +114,7 @@ jobs:
 
       - name: Init upload slot
         id: init
+        if: inputs.channel == 'staging'
         env:
           TOKEN: ${{ steps.auth.outputs.token }}
         run: |
@@ -105,6 +128,7 @@ jobs:
           echo "upload_id=$(echo "$RESP" | jq -r .uploadId)" >> "$GITHUB_OUTPUT"
 
       - name: Upload raw artifact
+        if: inputs.channel == 'staging'
         env:
           TOKEN: ${{ steps.auth.outputs.token }}
           UPLOAD_URL: ${{ steps.init.outputs.upload_url }}
@@ -112,38 +136,41 @@ jobs:
           set -euo pipefail
           # The upload URL is a worker-mediated endpoint, not a presigned URL, so
           # it still requires the bearer token (handoff CLAUDE.md note + admin.ts).
+          [[ "$UPLOAD_URL" == "$API_BASE/"* ]]
           curl -fsS -X PUT "$UPLOAD_URL" \
             -H "authorization: Bearer $TOKEN" \
             -H 'content-type: application/zip' \
             --data-binary @bundle.zip > /dev/null
 
-      - name: Register bundle
+      - name: Sign and register staging bundle
+        if: inputs.channel == 'staging'
         env:
           TOKEN: ${{ steps.auth.outputs.token }}
-          BUNDLE_ID: ${{ steps.pkg.outputs.bundle_id }}
           UPLOAD_ID: ${{ steps.init.outputs.upload_id }}
         run: |
           set -euo pipefail
-          # Server normalizes the upload into a canonical zip + sha256.
-          # sign:false -> checksum-only until signing is verified.
-          curl -fsS -X POST \
-            "$API_BASE/v1/apps/$APP_ID/bundles" \
-            -H "authorization: Bearer $TOKEN" \
-            -H 'content-type: application/json' \
-            -d "$(jq -nc --arg b "$BUNDLE_ID" --arg u "$UPLOAD_ID" \
-                  '{bundleId:$b, uploadId:$u, sign:false}')"
-          echo
-
-      - name: Assign to channel
+          curl -fsS -X POST "$API_BASE/v1/apps/$APP_ID/bundles" \
+            -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "$(jq -nc --arg b "$BUNDLE_ID" --arg u "$UPLOAD_ID" --arg k "$KEY_ID" --argjson m "$MIN_BUILD" \
+              '{bundleId:$b,uploadId:$u,sign:true,signingKeyId:$k,minVersionCode:$m}')" \
+            | jq -e --arg k "$KEY_ID" '.signed == true and .signingKeyId == $k'
+      - name: Verify signature metadata and stage or promote
         env:
           TOKEN: ${{ steps.auth.outputs.token }}
-          BUNDLE_ID: ${{ steps.pkg.outputs.bundle_id }}
         run: |
           set -euo pipefail
-          curl -fsS -X POST \
-            "$API_BASE/v1/apps/$APP_ID/releases" \
-            -H "authorization: Bearer $TOKEN" \
-            -H 'content-type: application/json' \
-            -d "$(jq -nc --arg c "$CHANNEL" --arg b "$BUNDLE_ID" \
-                  '{channel:$c, bundleId:$b, rolloutPercent:100, enabled:true}')"
-          echo "::notice::Published $BUNDLE_ID to channel '$CHANNEL' at 100% rollout"
+          api="$API_BASE/v1/apps/$APP_ID"
+          curl -fsS "$api/bundles/$BUNDLE_ID" -H "authorization: Bearer $TOKEN" \
+            | jq -e --arg k "$KEY_ID" --argjson m "$MIN_BUILD" \
+              '.signingKeyId == $k and .minVersionCode == $m and (.signatureB64 | length) > 0'
+          rollout=100
+          if [[ "$CHANNEL" == production ]]; then
+            curl -fsS "$api/releases" -H "authorization: Bearer $TOKEN" \
+              | jq -e --arg b "$BUNDLE_ID" 'any(.[]; .channel=="signed-staging" and .bundleId==$b and .enabled)'
+            rollout=5
+          fi
+          curl -fsS -X POST "$api/releases" \
+            -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+            -d "$(jq -nc --arg c "signed-$CHANNEL" --arg b "$BUNDLE_ID" --argjson r "$rollout" \
+              '{channel:$c,bundleId:$b,rolloutPercent:$r,enabled:true}')"
+          echo "::notice::Assigned $BUNDLE_ID to signed-$CHANNEL at $rollout%"

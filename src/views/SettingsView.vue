@@ -335,7 +335,9 @@
               {{ nextBundleId ?? '—' }}
             </dd>
             <dt class="text-white/50">Update channel</dt>
-            <dd class="text-right text-white/80">{{ updateChannel ?? 'production' }}</dd>
+            <dd class="text-right text-white/80">
+              {{ signedUpdates ? (updateChannel ?? 'Signed') : 'Disabled' }}
+            </dd>
             <dt class="text-white/50">Device ID</dt>
             <dd class="flex min-w-0 items-center justify-end gap-1 text-white/80">
               <span class="truncate font-mono text-xs">{{ updateDeviceId ?? '—' }}</span>
@@ -352,7 +354,7 @@
             </dd>
           </template>
         </dl>
-        <div v-if="isNative" class="flex flex-wrap items-center gap-2">
+        <div v-if="isNative && signedUpdates" class="flex flex-wrap items-center gap-2">
           <UButton
             size="sm"
             color="neutral"
@@ -517,6 +519,7 @@ import { useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
+import { updatesEnabled } from '@/lib/auth/credentials'
 import { LiveUpdate } from '@capawesome/capacitor-live-update'
 import { InAppBrowser } from '@capacitor/inappbrowser'
 import PageLayout from '@/layouts/PageLayout.vue'
@@ -537,6 +540,7 @@ const authStore = useAuthStore()
 const { setHeader } = usePageHeader()
 
 const isNative = Capacitor.isNativePlatform()
+const signedUpdates = ref(false)
 
 // On native the installed binary is the source of truth for the version; the
 // ENV constant is only the web fallback (see loadNativeBuildInfo).
@@ -890,6 +894,7 @@ async function loadNativeBuildInfo() {
 }
 
 async function loadUpdateInfo() {
+  signedUpdates.value = await updatesEnabled().catch(() => false)
   try {
     const [cur, next, ch, dev] = await Promise.all([
       LiveUpdate.getCurrentBundle(),
@@ -912,6 +917,7 @@ async function loadUpdateInfo() {
 }
 
 async function checkForUpdates() {
+  if (!signedUpdates.value) return
   checkingUpdate.value = true
   try {
     const { nextBundleId: next } = await LiveUpdate.sync()

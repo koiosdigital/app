@@ -11,12 +11,12 @@ echo "Installing Node.js..."
 brew install node
 
 echo "Installing pnpm..."
-npm install -g pnpm@10
+npm install -g pnpm@10.26.2
 
 cd "$REPO_ROOT"
 
 echo "Installing JS dependencies..."
-pnpm install --no-frozen-lockfile
+pnpm install --frozen-lockfile
 
 echo "Building web assets and syncing Capacitor (runs pod install via cap sync)..."
 pnpm run build

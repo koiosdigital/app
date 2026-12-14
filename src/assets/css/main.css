@@ -200,9 +200,7 @@ h3 {
   line-height: 1.2;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  /* A step quieter than --ui-text-dimmed. It is a label above the name, and
-     it was competing with the device's own screen for first look. */
-  color: #5f584f;
+  color: #a59c92;
 }
 
 /* Anything that is a reading, an ID, a timestamp or a percentage. */

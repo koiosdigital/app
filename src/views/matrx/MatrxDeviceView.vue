@@ -173,7 +173,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import PageLayout from '@/layouts/PageLayout.vue'
@@ -263,16 +263,28 @@ useHead({
   meta: [{ name: 'description', content: 'Manage your Matrx device' }],
 })
 
+let read: AbortController | undefined
+let saving = false
+let generation = 0
+function invalidate() {
+  generation++
+  read?.abort()
+}
 async function loadDevice() {
+  if (saving || isReordering.value) return
+  invalidate()
+  const current = generation
+  read = new AbortController()
   loading.value = true
   error.value = undefined
 
   try {
     const [deviceData, installationsData] = await Promise.all([
-      devicesApi.getDevice(deviceId.value),
-      devicesApi.getInstallations(deviceId.value),
+      devicesApi.getDevice(deviceId.value, read.signal),
+      devicesApi.getInstallations(deviceId.value, read.signal),
     ])
 
+    if (current !== generation) return
     if (!deviceData) {
       error.value = 'Device not found'
       return
@@ -286,14 +298,17 @@ async function loadDevice() {
     device.value = deviceData as MatrxDevice
     installations.value = (installationsData ?? []).sort((a, b) => a.sortOrder - b.sortOrder)
   } catch (err) {
+    if (current !== generation) return
     error.value = getErrorMessage(err, 'Failed to load device')
     console.error('Failed to load device:', err)
   } finally {
-    loading.value = false
+    if (current === generation) loading.value = false
   }
 }
 
 function toggleReorder() {
+  if (loading.value || saving) return
+  invalidate()
   if (!isReordering.value) {
     // Entering reorder mode — snapshot the current order (per-item copy) so a
     // failed save can be rolled back to exactly this state.
@@ -342,6 +357,8 @@ function handleDragEnd() {
 }
 
 async function saveInstallationOrder() {
+  const current = generation
+  saving = true
   try {
     const updates = installations.value.map((inst, index) => ({
       id: inst.id,
@@ -350,8 +367,10 @@ async function saveInstallationOrder() {
       pinnedByUser: inst.pinnedByUser,
     }))
     await devicesApi.bulkUpdateInstallations(deviceId.value, updates)
+    if (current !== generation) return
     orderSnapshot.value = null
   } catch (err) {
+    if (current !== generation) return
     // Restore the pre-reorder order so the UI reflects what's actually saved.
     if (orderSnapshot.value) {
       installations.value = orderSnapshot.value.sort((a, b) => a.sortOrder - b.sortOrder)
@@ -359,6 +378,8 @@ async function saveInstallationOrder() {
     }
     toast.add({ title: getErrorMessage(err, 'Failed to save order'), color: 'error' })
     console.error('Failed to save installation order:', err)
+  } finally {
+    if (current === generation) saving = false
   }
 }
 
@@ -419,17 +440,21 @@ function addInstallation() {
 
 // Poll device state every 5 seconds to update currently playing
 async function pollDeviceState() {
-  if (isReordering.value) return // Don't poll while reordering
-
-  try {
-    const deviceData = await devicesApi.getDevice(deviceId.value)
-    if (deviceData?.type === 'MATRX') {
-      device.value = deviceData as MatrxDevice
-    }
-  } catch (err) {
-    console.error('Failed to poll device state:', err)
-  }
+  if (isReordering.value || loading.value || saving) return
+  const current = generation
+  read = new AbortController()
+  const data = await devicesApi.getDevice(deviceId.value, read.signal)
+  if (current === generation && data?.type === 'MATRX') device.value = data as MatrxDevice
 }
+
+watch(deviceId, () => {
+  isReordering.value = saving = false
+  orderSnapshot.value = device.value = null
+  installations.value = []
+  showDeleteModal.value = false
+  void loadDevice()
+})
+onUnmounted(invalidate)
 
 const { setHeader } = usePageHeader()
 

@@ -31,7 +31,7 @@ export const DEVICE_PREFIX_CONFIG: Record<string, DeviceUiConfig> = {
   // for certificate provisioning + cloud claiming.
   'NEMOTO-': { popType: 'none', hasCrypto: true },
   'CLOCK-': { popType: 'none', hasCrypto: false },
-  'TRANQUIL-': { popType: 'none', hasCrypto: false },
+  'TRANQUIL-': { popType: 'none', hasCrypto: true },
   // EINK frames generate a random 6-digit SRP code per provisioning session
   // and show it on the e-paper panel, so the user types it in (username is the
   // static "koiosdigital"). It has a crypto module for cert provisioning.
@@ -49,7 +49,17 @@ export function getDeviceConfig(deviceName: string): DeviceUiConfig {
     }
   }
   // Default to color PoP (Lantern behavior)
-  return { popType: 'color', hasCrypto: true }
+  return { popType: 'color', hasCrypto: false }
+}
+
+export function provisioningCapabilities(name: string, consoleAvailable: boolean) {
+  const { popType, hasCrypto } = getDeviceConfig(name)
+  const certificate = hasCrypto && consoleAvailable
+  return {
+    popType,
+    hasCrypto: certificate,
+    claimAccount: certificate && /^(MATRX|LANTERN|NEMOTO|TRANQUIL)-/.test(name),
+  }
 }
 
 /**

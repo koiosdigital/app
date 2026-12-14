@@ -9,6 +9,7 @@
           color="neutral"
           variant="ghost"
           icon="i-fa6-solid:arrow-left"
+          aria-label="Back"
           square
           @click="router.back()"
         />
@@ -249,7 +250,7 @@ const error = ref<{ title: string; description: string } | undefined>(undefined)
  * Get next route based on device configuration
  */
 function getNextRoute(): string {
-  if (deviceConfig.value.hasCrypto) {
+  if (bleStore.connection.capabilities?.hasCrypto) {
     // Device has crypto module - verify its security credentials
     return '/setup/crypto'
   } else {

@@ -3861,7 +3861,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reverse geocode a coordinate (Google) with timezone */
+        /** Reverse geocode a coordinate (OpenStreetMap) with timezone */
         post: {
             parameters: {
                 query?: never;
@@ -4497,6 +4497,9 @@ export interface components {
         TranquilLiveDto: {
             /** @description Gateway connection state (device.connected/disconnected) */
             online: boolean;
+            sectionVersions?: {
+                [key: string]: number;
+            };
             player: components["schemas"]["TranquilPlayerStateDto"];
             /** @description ms epoch of the last player report; null when never reported */
             playerAt: number | null;
@@ -5071,7 +5074,7 @@ export interface components {
             email: string;
             accepted: boolean;
             acceptedAt?: string | null;
-            expiresAt: string;
+            expiresAt: string | null;
             createdAt: string;
         };
         ShareInviteCreatedDto: {

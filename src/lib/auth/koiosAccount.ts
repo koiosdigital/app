@@ -1,5 +1,5 @@
 import { ENV } from '@/config/environment'
-import { useAuthStore } from '@/stores/auth/auth'
+import { authenticatedFetch } from '@/lib/api/client'
 
 /**
  * Koios SSO account API client.
@@ -68,17 +68,13 @@ export interface AccountSession {
 // --- Transport -------------------------------------------------------------
 
 async function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const token = await useAuthStore().getAccessToken()
-  if (!token) throw new Error('Not signed in')
-
   const headers = new Headers(init.headers)
-  headers.set('Authorization', `Bearer ${token}`)
   headers.set('Accept', 'application/json')
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
-  return fetch(`${API_BASE}${path}`, { ...init, headers })
+  return authenticatedFetch(`${API_BASE}${path}`, { ...init, headers })
 }
 
 /**

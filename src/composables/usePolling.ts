@@ -1,3 +1,4 @@
+import { singleFlightPoll } from '@/lib/polling'
 import { onMounted, onUnmounted } from 'vue'
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
@@ -12,25 +13,15 @@ import { Capacitor } from '@capacitor/core'
  * rather than waiting.
  */
 export function usePolling(fn: () => void | Promise<void>, intervalMs: number) {
-  let timer: ReturnType<typeof setInterval> | null = null
   let removeAppListener: (() => void) | null = null
   let disposed = false
-
-  const stop = () => {
-    if (timer) {
-      clearInterval(timer)
-      timer = null
-    }
-  }
-
+  const poll = singleFlightPoll(fn, intervalMs)
+  const { stop } = poll
   const start = () => {
-    if (!timer && !disposed) timer = setInterval(() => void fn(), intervalMs)
+    if (!disposed && !document.hidden) poll.start()
   }
-
   const resume = () => {
-    if (disposed) return
-    void fn()
-    start()
+    if (!disposed && !document.hidden) poll.resume()
   }
 
   const onVisibility = () => {

@@ -6,7 +6,7 @@ PODS:
   - AppAuth/Core (2.1.0)
   - AppAuth/ExternalUserAgent (2.1.0):
     - AppAuth/Core
-  - Capacitor (8.5.0):
+  - Capacitor (8.7.1):
     - CapacitorCordova
   - CapacitorApp (8.1.1):
     - Capacitor
@@ -14,7 +14,7 @@ PODS:
     - Capacitor
   - CapacitorCommunityBluetoothLe (8.3.0):
     - Capacitor
-  - CapacitorCordova (8.5.0)
+  - CapacitorCordova (8.7.1)
   - CapacitorDevice (8.0.3):
     - Capacitor
   - CapacitorGeolocation (8.2.2):
@@ -39,18 +39,18 @@ PODS:
   - ZIPFoundation (0.9.20)
 
 DEPENDENCIES:
-  - "Capacitor (from `../../node_modules/.pnpm/@capacitor+ios@8.5.0_@capacitor+core@8.5.0/node_modules/@capacitor/ios`)"
-  - "CapacitorApp (from `../../node_modules/.pnpm/@capacitor+app@8.1.1_@capacitor+core@8.5.0/node_modules/@capacitor/app`)"
-  - "CapacitorBrowser (from `../../node_modules/.pnpm/@capacitor+browser@8.0.4_@capacitor+core@8.5.0/node_modules/@capacitor/browser`)"
-  - "CapacitorCommunityBluetoothLe (from `../../node_modules/.pnpm/@capacitor-community+bluetooth-le@8.3.0_@capacitor+core@8.5.0/node_modules/@capacitor-community/bluetooth-le`)"
-  - "CapacitorCordova (from `../../node_modules/.pnpm/@capacitor+ios@8.5.0_@capacitor+core@8.5.0/node_modules/@capacitor/ios`)"
-  - "CapacitorDevice (from `../../node_modules/.pnpm/@capacitor+device@8.0.3_@capacitor+core@8.5.0/node_modules/@capacitor/device`)"
-  - "CapacitorGeolocation (from `../../node_modules/.pnpm/@capacitor+geolocation@8.2.2_@capacitor+core@8.5.0/node_modules/@capacitor/geolocation`)"
-  - "CapacitorInappbrowser (from `../../node_modules/.pnpm/@capacitor+inappbrowser@4.0.2_@capacitor+core@8.5.0/node_modules/@capacitor/inappbrowser`)"
-  - "CapacitorPreferences (from `../../node_modules/.pnpm/@capacitor+preferences@8.0.1_@capacitor+core@8.5.0/node_modules/@capacitor/preferences`)"
-  - "CapacitorZeroconf (from `../../node_modules/.pnpm/capacitor-zeroconf@4.0.0_@capacitor+core@8.5.0_bonjour@3.5.1/node_modules/capacitor-zeroconf`)"
-  - "CapawesomeCapacitorLiveUpdate (from `../../node_modules/.pnpm/@capawesome+capacitor-live-update@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe0_505b58c0bde189ff8f51c15a6d9fb41a/node_modules/@capawesome/capacitor-live-update`)"
-  - "CapawesomeTeamCapacitorOauth (from `../../node_modules/.pnpm/@capawesome-team+capacitor-oauth@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe02_ad47c26bf3e15aab4ce0353ead836126/node_modules/@capawesome-team/capacitor-oauth`)"
+  - "Capacitor (from `../../node_modules/.pnpm/@capacitor+ios@8.7.1_@capacitor+core@8.7.1/node_modules/@capacitor/ios`)"
+  - "CapacitorApp (from `../../node_modules/.pnpm/@capacitor+app@8.1.1_@capacitor+core@8.7.1/node_modules/@capacitor/app`)"
+  - "CapacitorBrowser (from `../../node_modules/.pnpm/@capacitor+browser@8.0.4_@capacitor+core@8.7.1/node_modules/@capacitor/browser`)"
+  - "CapacitorCommunityBluetoothLe (from `../../node_modules/.pnpm/@capacitor-community+bluetooth-le@8.3.0_@capacitor+core@8.7.1/node_modules/@capacitor-community/bluetooth-le`)"
+  - "CapacitorCordova (from `../../node_modules/.pnpm/@capacitor+ios@8.7.1_@capacitor+core@8.7.1/node_modules/@capacitor/ios`)"
+  - "CapacitorDevice (from `../../node_modules/.pnpm/@capacitor+device@8.0.3_@capacitor+core@8.7.1/node_modules/@capacitor/device`)"
+  - "CapacitorGeolocation (from `../../node_modules/.pnpm/@capacitor+geolocation@8.2.2_@capacitor+core@8.7.1/node_modules/@capacitor/geolocation`)"
+  - "CapacitorInappbrowser (from `../../node_modules/.pnpm/@capacitor+inappbrowser@4.0.2_@capacitor+core@8.7.1/node_modules/@capacitor/inappbrowser`)"
+  - "CapacitorPreferences (from `../../node_modules/.pnpm/@capacitor+preferences@8.0.1_@capacitor+core@8.7.1/node_modules/@capacitor/preferences`)"
+  - "CapacitorZeroconf (from `../../node_modules/.pnpm/capacitor-zeroconf@4.0.0_@capacitor+core@8.7.1_bonjour@3.5.1/node_modules/capacitor-zeroconf`)"
+  - "CapawesomeCapacitorLiveUpdate (from `../../node_modules/.pnpm/@capawesome+capacitor-live-update@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe0_0d01e5be8c7e84149e9f4277d0a900db/node_modules/@capawesome/capacitor-live-update`)"
+  - "CapawesomeTeamCapacitorOauth (from `../../node_modules/.pnpm/@capawesome-team+capacitor-oauth@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe02_237ec87b03e231af1c453f35454e89d6/node_modules/@capawesome-team/capacitor-oauth`)"
 
 SPEC REPOS:
   trunk:
@@ -62,38 +62,38 @@ SPEC REPOS:
 
 EXTERNAL SOURCES:
   Capacitor:
-    :path: "../../node_modules/.pnpm/@capacitor+ios@8.5.0_@capacitor+core@8.5.0/node_modules/@capacitor/ios"
+    :path: "../../node_modules/.pnpm/@capacitor+ios@8.7.1_@capacitor+core@8.7.1/node_modules/@capacitor/ios"
   CapacitorApp:
-    :path: "../../node_modules/.pnpm/@capacitor+app@8.1.1_@capacitor+core@8.5.0/node_modules/@capacitor/app"
+    :path: "../../node_modules/.pnpm/@capacitor+app@8.1.1_@capacitor+core@8.7.1/node_modules/@capacitor/app"
   CapacitorBrowser:
-    :path: "../../node_modules/.pnpm/@capacitor+browser@8.0.4_@capacitor+core@8.5.0/node_modules/@capacitor/browser"
+    :path: "../../node_modules/.pnpm/@capacitor+browser@8.0.4_@capacitor+core@8.7.1/node_modules/@capacitor/browser"
   CapacitorCommunityBluetoothLe:
-    :path: "../../node_modules/.pnpm/@capacitor-community+bluetooth-le@8.3.0_@capacitor+core@8.5.0/node_modules/@capacitor-community/bluetooth-le"
+    :path: "../../node_modules/.pnpm/@capacitor-community+bluetooth-le@8.3.0_@capacitor+core@8.7.1/node_modules/@capacitor-community/bluetooth-le"
   CapacitorCordova:
-    :path: "../../node_modules/.pnpm/@capacitor+ios@8.5.0_@capacitor+core@8.5.0/node_modules/@capacitor/ios"
+    :path: "../../node_modules/.pnpm/@capacitor+ios@8.7.1_@capacitor+core@8.7.1/node_modules/@capacitor/ios"
   CapacitorDevice:
-    :path: "../../node_modules/.pnpm/@capacitor+device@8.0.3_@capacitor+core@8.5.0/node_modules/@capacitor/device"
+    :path: "../../node_modules/.pnpm/@capacitor+device@8.0.3_@capacitor+core@8.7.1/node_modules/@capacitor/device"
   CapacitorGeolocation:
-    :path: "../../node_modules/.pnpm/@capacitor+geolocation@8.2.2_@capacitor+core@8.5.0/node_modules/@capacitor/geolocation"
+    :path: "../../node_modules/.pnpm/@capacitor+geolocation@8.2.2_@capacitor+core@8.7.1/node_modules/@capacitor/geolocation"
   CapacitorInappbrowser:
-    :path: "../../node_modules/.pnpm/@capacitor+inappbrowser@4.0.2_@capacitor+core@8.5.0/node_modules/@capacitor/inappbrowser"
+    :path: "../../node_modules/.pnpm/@capacitor+inappbrowser@4.0.2_@capacitor+core@8.7.1/node_modules/@capacitor/inappbrowser"
   CapacitorPreferences:
-    :path: "../../node_modules/.pnpm/@capacitor+preferences@8.0.1_@capacitor+core@8.5.0/node_modules/@capacitor/preferences"
+    :path: "../../node_modules/.pnpm/@capacitor+preferences@8.0.1_@capacitor+core@8.7.1/node_modules/@capacitor/preferences"
   CapacitorZeroconf:
-    :path: "../../node_modules/.pnpm/capacitor-zeroconf@4.0.0_@capacitor+core@8.5.0_bonjour@3.5.1/node_modules/capacitor-zeroconf"
+    :path: "../../node_modules/.pnpm/capacitor-zeroconf@4.0.0_@capacitor+core@8.7.1_bonjour@3.5.1/node_modules/capacitor-zeroconf"
   CapawesomeCapacitorLiveUpdate:
-    :path: "../../node_modules/.pnpm/@capawesome+capacitor-live-update@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe0_505b58c0bde189ff8f51c15a6d9fb41a/node_modules/@capawesome/capacitor-live-update"
+    :path: "../../node_modules/.pnpm/@capawesome+capacitor-live-update@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe0_0d01e5be8c7e84149e9f4277d0a900db/node_modules/@capawesome/capacitor-live-update"
   CapawesomeTeamCapacitorOauth:
-    :path: "../../node_modules/.pnpm/@capawesome-team+capacitor-oauth@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe02_ad47c26bf3e15aab4ce0353ead836126/node_modules/@capawesome-team/capacitor-oauth"
+    :path: "../../node_modules/.pnpm/@capawesome-team+capacitor-oauth@https+++codeload.github.com+acvigue+pkgs+tar.gz+42fe02_237ec87b03e231af1c453f35454e89d6/node_modules/@capawesome-team/capacitor-oauth"
 
 SPEC CHECKSUMS:
   Alamofire: 7193b3b92c74a07f85569e1a6c4f4237291e7496
   AppAuth: ef4da5a3fc2e10b90c09a0a94a9baeaedc0341d5
-  Capacitor: 00b87168591cc006ea6f5c0de681ec5c39a2c8eb
+  Capacitor: 940dbaa610c82a8fbb8124e2df3b8d96bb83895d
   CapacitorApp: 305bd13c44f6f9d164e2ee66a4faa956ed8c0e06
   CapacitorBrowser: 752e0208aa07c7aa63d1f7cde895a3e9519b2656
   CapacitorCommunityBluetoothLe: f9c76baa5338d206b7418c48d945d93d47800af3
-  CapacitorCordova: 9d3acbb574048e7167d2af127a0af2123e619f2f
+  CapacitorCordova: f92923f1220293d3ea658126657856f5b7c84ba2
   CapacitorDevice: 708e742b60a61572cd593e44c809592e8f31da14
   CapacitorGeolocation: 327f18983c8f8a55e191fcf7dee80b9294f1ab78
   CapacitorInappbrowser: 8f4ee0ca515580efa515c92aed765d0c1c339c58
@@ -105,6 +105,6 @@ SPEC CHECKSUMS:
   OSInAppBrowserLib: c21c8fa3d886654d2f553b9f1bded9d27a0530c7
   ZIPFoundation: dfd3d681c4053ff7e2f7350bc4e53b5dba3f5351
 
-PODFILE CHECKSUM: 39c3c6bfe8c016f0fdb1f26668e6c82cf750d1f8
+PODFILE CHECKSUM: bde8a325e45d80f052fabf41abc5ec5eacbb4886
 
 COCOAPODS: 1.16.2

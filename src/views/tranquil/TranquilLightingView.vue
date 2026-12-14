@@ -161,7 +161,12 @@ import { usePageHeader } from '@/composables/usePageHeader'
 import { useTranquilSession } from '@/composables/useTranquilSession'
 import { formatTranquilError } from '@/lib/tranquil/local/errors'
 import { debounce } from '@/utils/debounce'
-import type { LEDConfigResponse, LEDChannelState, LEDChannelUpdate, LEDEffect } from '@/lib/tranquil/local/types'
+import type {
+  LEDConfigResponse,
+  LEDChannelState,
+  LEDChannelUpdate,
+  LEDEffect,
+} from '@/lib/tranquil/local/types'
 
 const router = useRouter()
 const { setHeader } = usePageHeader()
@@ -205,7 +210,8 @@ async function load() {
     const [cfg, fx] = await Promise.all([api.led.getConfig(), api.led.getEffects()])
     config.value = cfg
     effects.value = fx
-    const state = cfg.channels[0]?.state ?? (cfg.channels.length ? await api.led.getChannel(0) : null)
+    const state =
+      cfg.channels[0]?.state ?? (cfg.channels.length ? await api.led.getChannel(0) : null)
     if (state) Object.assign(channel, state)
     if (!channel.color) channel.color = '#ffffff'
   } catch (e) {

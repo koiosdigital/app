@@ -1,3 +1,9 @@
+import { iconLoaded } from '@iconify/vue'
+import { ref } from 'vue'
+import { loadFullSolid } from '@/icons'
+
+const loaded = ref(false)
+
 /**
  * Maps schema icon names (Font Awesome style from Pixlet) to Iconify icon names.
  * Schema icons use Font Awesome naming conventions (e.g., "cloud", "sun", "mapLocationDot").
@@ -27,5 +33,14 @@ export function getSchemaIconName(schemaIcon: string | undefined): string | unde
   const kebabName = toKebabCase(schemaIcon)
 
   // Use Font Awesome 6 solid icons (fa6-solid) with colon separator for iconify
-  return `i-fa6-solid:${kebabName}`
+  const icon = `fa6-solid:${kebabName}`
+  if (!loaded.value && !iconLoaded(icon)) {
+    void loadFullSolid()
+      .then(() => {
+        loaded.value = true
+      })
+      .catch((err) => console.warn('Schema icons unavailable', err))
+    return undefined
+  }
+  return iconLoaded(icon) ? 'i-' + icon : undefined
 }

@@ -20,11 +20,7 @@ export interface CommandResult {
 export type PlayerStateEnum = 'STOPPED' | 'PLAYING' | 'PAUSED'
 /** RANDOM_LOOP: a random library pattern follows each one until stopped */
 export type PlayerModeEnum =
-  | 'SINGLE_PATTERN'
-  | 'PLAYLIST'
-  | 'PLAYLIST_LOOP'
-  | 'PLAYLIST_SHUFFLE'
-  | 'RANDOM_LOOP'
+  'SINGLE_PATTERN' | 'PLAYLIST' | 'PLAYLIST_LOOP' | 'PLAYLIST_SHUFFLE' | 'RANDOM_LOOP'
 
 export interface PlayerState {
   state: PlayerStateEnum

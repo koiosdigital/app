@@ -46,9 +46,7 @@
         <p v-if="bulkBusy && bulkCurrent" class="truncate text-center text-xs text-white/50">
           {{ bulkCurrent }}
         </p>
-        <p v-else class="text-center text-xs text-white/40">
-          or add patterns individually below
-        </p>
+        <p v-else class="text-center text-xs text-white/40">or add patterns individually below</p>
       </div>
 
       <p v-if="notice" class="rounded-lg bg-white/5 px-3 py-2 text-sm text-white/70">
@@ -76,7 +74,7 @@
             variant="ghost"
             size="sm"
             square
-            icon="i-fa6-solid:down-to-bracket"
+            icon="i-fa6-solid:download"
             :disabled="!canSend"
             :aria-label="`Add ${pattern.name} to table`"
             @click="addToTable(pattern)"
@@ -144,9 +142,7 @@ const unreachableCopy =
     : 'Connect to your table on your network to add patterns.'
 
 const uuid = route.params.uuid as string
-const backRoute = computed(
-  () => `${base}/store?tab=playlists`,
-)
+const backRoute = computed(() => `${base}/store?tab=playlists`)
 
 const playlist = ref<StorePlaylist | null>(null)
 const loading = ref(true)

@@ -18,7 +18,6 @@ const SetupFailedView = () => import('@/views/setup/SetupFailedView.vue')
 const SetupNetworkView = () => import('@/views/setup/SetupNetworkView.vue')
 const SetupSuccessfulView = () => import('@/views/setup/SetupSuccessfulView.vue')
 const SetupLicenseCallbackView = () => import('@/views/setup/SetupLicenseCallbackView.vue')
-const ShareAcceptView = () => import('@/views/ShareAcceptView.vue')
 const MatrxDeviceView = () => import('@/views/matrx/MatrxDeviceView.vue')
 const MatrxDeviceSettingsView = () => import('@/views/matrx/MatrxDeviceSettingsView.vue')
 const MatrxAppsView = () => import('@/views/matrx/MatrxAppsView.vue')
@@ -108,8 +107,7 @@ const router = createRouter({
     },
     {
       path: '/share/accept',
-      name: 'share-accept',
-      component: ShareAcceptView,
+      redirect: '/',
     },
     {
       path: '/settings',
@@ -320,6 +318,7 @@ const router = createRouter({
       name: 'eink-local-device',
       component: EinkDeviceView,
     },
+    { path: '/:pathMatch(.*)*', component: () => import('@/views/NotFoundView.vue') },
   ],
 })
 
@@ -362,7 +361,8 @@ const TRANQUIL_PREFIX = '/tranquil/'
 const CLOCK_PREFIX = '/clock/local/'
 const EINK_PREFIX = '/eink/local/'
 router.afterEach((to, from) => {
-  const leftSection = (prefix: string) => from.path.startsWith(prefix) && !to.path.startsWith(prefix)
+  const leftSection = (prefix: string) =>
+    from.path.startsWith(prefix) && !to.path.startsWith(prefix)
   if (!leftSection(TRANQUIL_PREFIX) && !leftSection(CLOCK_PREFIX) && !leftSection(EINK_PREFIX)) {
     return
   }

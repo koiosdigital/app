@@ -13,7 +13,7 @@
  *    3 s while playing/downloading, 10 s idle, 20 s while the table is
  *    offline, stopped while hidden (immediate tick on resume). Every ~45 s it
  *    also asks the device to keep progress updates flowing ("watch" window)
- *    and sweeps the list sections so another client's change is noticed.
+ *    and compares section versions. Only older gateways need full sweeps.
  *  - Every list the Worker serves carries `at` (ms epoch of the device's last
  *    report). The transport remembers the last `at` per section and emits a
  *    `library` event whenever it moves — that is what makes the views'
@@ -28,6 +28,8 @@
 
 import { App as CapacitorApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import { changedSections, pollDelay } from '@/lib/polling'
+import { sampleTransport } from './metrics'
 import { apiFetch } from '@/lib/api/client'
 import { useNetworkStatus } from '@/composables/useNetworkStatus'
 import { tranquilStore } from '../cloudStore'
@@ -137,10 +139,12 @@ export class DeliveryError extends TranquilError {
 }
 
 const unsupported = () =>
-  new TranquilError('Not available while controlling the table over the cloud.', ErrorCode.InvalidRequest)
+  new TranquilError(
+    'Not available while controlling the table over the cloud.',
+    ErrorCode.InvalidRequest,
+  )
 
-const noConnection = () =>
-  new TranquilError('No active table connection', ErrorCode.WsDisconnected)
+const noConnection = () => new TranquilError('No active table connection', ErrorCode.WsDisconnected)
 
 // Hand-mapped calls through the shared authenticated fetch (bearer token,
 // single-flight refresh + retry on 401). The generated `paths` type covers
@@ -154,7 +158,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new TranquilError('Cannot reach the cloud right now.', ErrorCode.NetworkError)
   }
   if (res.status === 404) throw new TranquilError('Table not found.', ErrorCode.NotFound)
-  if (res.status === 403) throw new TranquilError('Only the owner can do that.', ErrorCode.Forbidden)
+  if (res.status === 403)
+    throw new TranquilError('Only the owner can do that.', ErrorCode.Forbidden)
   if (!res.ok) {
     throw new TranquilError(`Cloud request failed (${res.status}).`, ErrorCode.DeviceError)
   }
@@ -220,7 +225,10 @@ function mapPlaylist(p: Record<string, unknown>): Playlist {
   }
 }
 
-const hex = (v: number) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')
+const hex = (v: number) =>
+  Math.max(0, Math.min(255, v | 0))
+    .toString(16)
+    .padStart(2, '0')
 
 function mapLedChannel(ch: NonNullable<LedConfigDto['channels']>[number]): LEDChannelState {
   return {
@@ -278,7 +286,10 @@ function mapSystem(s: SystemDto): SystemInfo {
 
 // --- schedule (camelCase DTO <-> LAN snake_case domain) ---------------------
 
-const hex2 = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')
+const hex2 = (n: number) =>
+  Math.max(0, Math.min(255, Math.round(n)))
+    .toString(16)
+    .padStart(2, '0')
 function colorFromDto(c: LedColorDto | undefined): Pick<ScheduleLedState, 'color' | 'w' | 'cw'> {
   if (!c) return {}
   return { color: `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`, w: c.w, cw: c.cw }
@@ -403,7 +414,7 @@ const SECTION_PATH: Record<LibrarySection, string> = {
 
 // App-lifecycle listeners are process-wide and can't be removed per instance,
 // so they are bound once and forwarded to whichever transport is current.
-let current: CloudTransport | null = null
+const active: { current: CloudTransport | null } = { current: null }
 let lifecycleBound = false
 let visible = true
 function bindLifecycle(): void {
@@ -411,8 +422,8 @@ function bindLifecycle(): void {
   lifecycleBound = true
   const onVisibility = (isVisible: boolean) => {
     visible = isVisible
-    if (isVisible) current?.reconnectNow()
-    else current?.stopPolling()
+    if (isVisible) active.current?.reconnectNow()
+    else active.current?.stopPolling()
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () =>
@@ -422,7 +433,7 @@ function bindLifecycle(): void {
   if (Capacitor.isNativePlatform()) {
     void CapacitorApp.addListener('appStateChange', ({ isActive }) => onVisibility(isActive))
   }
-  useNetworkStatus().onReconnect(() => current?.reconnectNow())
+  useNetworkStatus().onReconnect(() => active.current?.reconnectNow())
 }
 
 export class CloudTransport implements TranquilTransport {
@@ -434,6 +445,8 @@ export class CloudTransport implements TranquilTransport {
   private pollTimer: ReturnType<typeof setTimeout> | null = null
   private inFlight = false
   private lastWatchAt = 0
+  private failures = 0
+  private session = 0
   private lastSweepAt = 0
   private online: boolean | null = null
   private playing = false
@@ -447,7 +460,7 @@ export class CloudTransport implements TranquilTransport {
   // Patterns seen in the last list read, for thumbUrl()'s store-vs-upload call.
   private patternCache = new Map<string, Pattern>()
   // Request ids we are still waiting on, and the ones already surfaced.
-  private awaiting = new Map<string, { section?: LibrarySection }>()
+  private awaiting = new Map<string, { section?: LibrarySection; started: number }>()
   private settled = new Set<string>()
   private readonly emit: LiveListener
 
@@ -470,7 +483,7 @@ export class CloudTransport implements TranquilTransport {
       return
     }
     this.disconnect()
-    current = this
+    active.current = this
     this.device = device
     this.base = `/v1/devices/${encodeURIComponent(device.id)}/tranquil`
     this.online = device.online ?? null
@@ -485,11 +498,13 @@ export class CloudTransport implements TranquilTransport {
 
   disconnect(): void {
     this.stopPolling()
-    if (current === this) current = null
+    if (active.current === this) active.current = null
     this.inFlight = false
     this.device = null
     this.base = ''
     this.online = null
+    this.session++
+    this.failures = this.lastSweepAt = 0
     this.sectionAt = {}
     this.patternCache.clear()
     this.pendingDownloads.clear()
@@ -531,13 +546,17 @@ export class CloudTransport implements TranquilTransport {
     const delay =
       delayOverride ??
       (this.online === false ? POLL_OFFLINE_MS : busy ? POLL_ACTIVE_MS : POLL_IDLE_MS)
-    this.pollTimer = setTimeout(() => void this.tick(), delay)
+    this.pollTimer = setTimeout(
+      () => void this.tick(),
+      delayOverride ?? pollDelay(delay, this.failures),
+    )
   }
 
   private async tick(): Promise<void> {
     if (!this.device || this.inFlight) return
     this.inFlight = true
-    const base = this.base
+    const session = this.session
+    const started = performance.now()
     try {
       // Keep the device's fast progress cadence alive while we're watching.
       // Skipped while offline (it would only produce a 409 round trip).
@@ -550,7 +569,15 @@ export class CloudTransport implements TranquilTransport {
       const sweep = this.online !== false && now - this.lastSweepAt > SWEEP_MS
       if (sweep) this.lastSweepAt = now
       const live = await this.get<LiveDto>('/live')
-      if (this.base !== base) return
+      if (this.session !== session) return
+      this.failures = 0
+      if (import.meta.env.DEV)
+        sampleTransport(
+          'cloud',
+          'live',
+          started,
+          new TextEncoder().encode(JSON.stringify(live)).length,
+        )
       this.online = live.online
       this.emit({ type: 'connected', connected: true })
       this.emit({ type: 'online', online: live.online })
@@ -560,16 +587,20 @@ export class CloudTransport implements TranquilTransport {
       this.emit({ type: 'playerState', state, at: live.playerAt })
       this.reconcileDownloads(live.downloads)
       for (const r of live.commandResults) this.settle(r)
-      if (sweep) void this.sweepSections()
+      for (const section of changedSections(live.sectionVersions, this.sectionAt, sweep)) {
+        if (this.session !== session) return
+        await this.checkSection(section)
+      }
     } catch (e) {
-      if (this.base !== base) return
+      if (this.session !== session) return
+      this.failures++
       this.emit({ type: 'connected', connected: false })
       this.emit({
         type: 'error',
         message: e instanceof Error ? e.message : 'Lost connection to the cloud',
       })
     } finally {
-      if (this.base === base) {
+      if (this.session === session) {
         this.inFlight = false
         this.scheduleNext()
       }
@@ -615,6 +646,7 @@ export class CloudTransport implements TranquilTransport {
   private noteAt(section: LibrarySection, at: number | null | undefined): void {
     if (at == null) return
     const prev = this.sectionAt[section]
+    if (prev != null && prev >= at) return
     this.sectionAt[section] = at
     // First sighting seeds only: whoever read it already has the fresh copy.
     if (prev !== undefined && prev !== null && prev !== at) {
@@ -625,18 +657,13 @@ export class CloudTransport implements TranquilTransport {
   /** Read a section head and note its `at` (LED also refreshes the snapshot). */
   private async checkSection(section: LibrarySection): Promise<void> {
     try {
+      const session = this.session
       const res = await this.get<{ at?: number | null }>(SECTION_PATH[section])
+      if (this.session !== session || (this.sectionAt[section] ?? 0) > (res.at ?? 0)) return
       if (section === 'led') this.emit({ type: 'led', led: mapLedSnapshot(res as LedConfigDto) })
       this.noteAt(section, res.at)
     } catch {
       /* best effort */
-    }
-  }
-
-  private async sweepSections(): Promise<void> {
-    for (const section of ['patterns', 'playlists', 'schedule', 'led'] as const) {
-      if (!this.device) return
-      await this.checkSection(section)
     }
   }
 
@@ -692,10 +719,13 @@ export class CloudTransport implements TranquilTransport {
     section?: LibrarySection,
   ): Promise<DispatchDto> {
     if (!this.device) throw noConnection()
+    const started = performance.now()
+    const session = this.session
     const res = await call<DispatchDto | null>(`${this.base}${path}`, {
       method,
       body: body ? JSON.stringify(body) : undefined,
     })
+    if (this.session !== session) throw noConnection()
     if (!res?.delivered) {
       // Not delivered = the gateway has no session for the table.
       this.online = false
@@ -705,7 +735,7 @@ export class CloudTransport implements TranquilTransport {
     this.online = true
     this.emit({ type: 'online', online: true })
     if (res.requestId) {
-      this.awaiting.set(res.requestId, { section })
+      this.awaiting.set(res.requestId, { section, started })
       void this.followResult(res.requestId)
     }
     return res
@@ -737,6 +767,7 @@ export class CloudTransport implements TranquilTransport {
     if (!r?.requestId || this.settled.has(r.requestId)) return
     const pending = this.awaiting.get(r.requestId)
     if (!pending) return
+    sampleTransport('cloud', r.success ? 'confirmed' : 'failed', pending.started, 0, r.requestId)
     this.awaiting.delete(r.requestId)
     this.settled.add(r.requestId)
     if (this.settled.size > 64) this.settled.delete(this.settled.values().next().value!)
@@ -777,14 +808,20 @@ export class CloudTransport implements TranquilTransport {
   }
 
   private async readPatterns(): Promise<Pattern[]> {
-    const res = await this.readSection<{ patterns?: Record<string, unknown>[]; at?: number | null }>('patterns')
+    const res = await this.readSection<{
+      patterns?: Record<string, unknown>[]
+      at?: number | null
+    }>('patterns')
     const list = (res.patterns ?? []).map(mapPattern)
     this.patternCache = new Map(list.map((p) => [p.uuid, p]))
     return list
   }
 
   private async readPlaylists(): Promise<Playlist[]> {
-    const res = await this.readSection<{ playlists?: Record<string, unknown>[]; at?: number | null }>('playlists')
+    const res = await this.readSection<{
+      playlists?: Record<string, unknown>[]
+      at?: number | null
+    }>('playlists')
     return (res.playlists ?? []).map(mapPlaylist)
   }
 
@@ -901,11 +938,20 @@ export class CloudTransport implements TranquilTransport {
 
   // Playlist mutations return the resulting Playlist (like the LAN client) by
   // reading the device's echo once it lands in the cloud cache.
-  private async playlistAfterMutation(uuid: string, since: number | null | undefined): Promise<Playlist> {
-    const res = await this.awaitEcho<{ playlists?: Record<string, unknown>[]; at?: number | null }>('playlists', since)
+  private async playlistAfterMutation(
+    uuid: string,
+    since: number | null | undefined,
+  ): Promise<Playlist> {
+    const res = await this.awaitEcho<{ playlists?: Record<string, unknown>[]; at?: number | null }>(
+      'playlists',
+      since,
+    )
     const found = res?.playlists?.map(mapPlaylist).find((p) => p.uuid === uuid)
     if (!found) {
-      throw new TranquilError('The table did not confirm the playlist change.', ErrorCode.DeviceError)
+      throw new TranquilError(
+        'The table did not confirm the playlist change.',
+        ErrorCode.DeviceError,
+      )
     }
     return found
   }
@@ -972,7 +1018,12 @@ export class CloudTransport implements TranquilTransport {
       this.playlists.update(uuid, { pattern_uuids: patternUuids }),
     delete: async (uuid: string) => {
       const since = this.sectionAt.playlists
-      await this.dispatch('DELETE', `/playlists/${encodeURIComponent(uuid)}`, undefined, 'playlists')
+      await this.dispatch(
+        'DELETE',
+        `/playlists/${encodeURIComponent(uuid)}`,
+        undefined,
+        'playlists',
+      )
       void this.awaitEcho('playlists', since)
       return { success: true }
     },
@@ -1042,7 +1093,8 @@ export class CloudTransport implements TranquilTransport {
   }
 
   readonly system: SystemApi = {
-    getInfo: async (): Promise<SystemInfo> => mapSystem(await this.readSection<SystemDto>('system')),
+    getInfo: async (): Promise<SystemInfo> =>
+      mapSystem(await this.readSection<SystemDto>('system')),
     getAbout: async () => {
       const s = await this.system.getInfo()
       return { model: s.hardware_model, type: 'TRANQUIL', version: s.firmware_version }

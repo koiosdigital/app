@@ -7,6 +7,7 @@
           <UButton
             color="neutral"
             variant="ghost"
+            aria-label="Back to device"
             icon="i-fa6-solid:arrow-left"
             square
             @click="router.push(`/matrx/${deviceId}`)"
@@ -19,11 +20,15 @@
             variant="ghost"
             :icon="isSearchOpen ? 'i-fa6-solid:xmark' : 'i-fa6-solid:magnifying-glass'"
             square
+            :aria-expanded="isSearchOpen"
+            aria-label="Search apps"
             @click="toggleSearch"
           />
           <UButton
             color="neutral"
             variant="ghost"
+            :aria-expanded="isFilterOpen"
+            aria-label="Sort apps"
             icon="i-fa6-solid:sliders"
             square
             @click="isFilterOpen = !isFilterOpen"
@@ -53,6 +58,7 @@
               v-if="searchQuery"
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded text-white/50 hover:text-white/80"
+              aria-label="Clear search"
               @click="searchQuery = ''"
             >
               <UIcon name="i-fa6-solid:xmark" class="h-4 w-4" />
@@ -154,6 +160,7 @@
           color="neutral"
           variant="soft"
           class="mt-4"
+          aria-label="Clear search"
           @click="searchQuery = ''"
         >
           Clear search
@@ -260,8 +267,13 @@ async function loadDevice() {
   }
 }
 
+let catalogVersion = 0
+let catalogRead: AbortController | undefined
 async function loadApps(reset = false) {
-  if (loading.value) return
+  if (loading.value && !reset) return
+  const version = ++catalogVersion
+  catalogRead?.abort()
+  catalogRead = new AbortController()
 
   loading.value = true
   error.value = undefined
@@ -269,14 +281,18 @@ async function loadApps(reset = false) {
   try {
     const page = reset ? 1 : currentPage.value + 1
 
-    const response = await appsApi.listApps({
-      search: searchQuery.value || undefined,
-      page,
-      limit: 20,
-      sortBy: sortBy.value,
-      order: sortOrder.value,
-    })
+    const response = await appsApi.listApps(
+      {
+        search: searchQuery.value || undefined,
+        page,
+        limit: 20,
+        sortBy: sortBy.value,
+        order: sortOrder.value,
+      },
+      catalogRead.signal,
+    )
 
+    if (version !== catalogVersion) return
     if (!response?.data) {
       throw new Error('No response from server')
     }
@@ -289,11 +305,14 @@ async function loadApps(reset = false) {
 
     pagination.value = response.meta ?? null
   } catch (err) {
+    if (version !== catalogVersion) return
     error.value = getErrorMessage(err, 'Failed to load apps')
     console.error('Failed to load apps:', err)
   } finally {
-    loading.value = false
-    initialLoading.value = false
+    if (version === catalogVersion) {
+      loading.value = false
+      initialLoading.value = false
+    }
   }
 }
 
@@ -303,6 +322,8 @@ function selectApp(app: AppManifest) {
 
 // Watch for search query changes with debounce
 watch(searchQuery, () => {
+  catalogVersion++
+  catalogRead?.abort()
   if (searchDebounceTimer) {
     clearTimeout(searchDebounceTimer)
   }
@@ -344,11 +365,12 @@ watch(loadMoreTrigger, (el) => {
 
 onMounted(async () => {
   setupIntersectionObserver()
-  await loadDevice()
-  await loadApps(true)
+  await Promise.all([loadDevice(), loadApps(true)])
 })
 
 onUnmounted(() => {
+  catalogVersion++
+  catalogRead?.abort()
   if (observer.value) {
     observer.value.disconnect()
   }

@@ -4,7 +4,7 @@
     <UModal
       :open="!!selected"
       :title="selected?.name ?? ''"
-      @update:open="(v) => !v && (selected = null)"
+      @update:open="(v: boolean) => !v && (selected = null)"
     >
       <template #body>
         <div v-if="selected" class="flex flex-col gap-4">
@@ -19,7 +19,7 @@
             v-if="!downloadState(selected.uuid)"
             color="primary"
             size="lg"
-            icon="i-fa6-solid:down-to-bracket"
+            icon="i-fa6-solid:download"
             block
             :disabled="!canSend"
             @click="addToTable(selected)"
@@ -101,6 +101,7 @@
               v-if="search"
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-white/50 hover:text-white/80"
+              aria-label="Clear search"
               @click="search = ''"
             >
               <UIcon name="i-fa6-solid:xmark" class="h-4 w-4" />
@@ -311,7 +312,6 @@ const unreachableCopy =
     ? 'Your table is offline right now. Add patterns once it reconnects.'
     : 'Connect to your table on your network to add patterns.'
 
-
 const MODES = [
   { value: 'patterns', label: 'Patterns' },
   { value: 'playlists', label: 'Curated Playlists' },
@@ -389,37 +389,49 @@ function captureError(e: unknown) {
   errorKind.value = e instanceof StoreError ? e.kind : 'http'
 }
 
+let listVersion = 0
+let listRead: AbortController | undefined
 async function fetchPage(next: number) {
+  const version = ++listVersion
+  listRead?.abort()
+  listRead = new AbortController()
+  plLoading.value = false
   if (!authStore.isLoggedIn) return
   loading.value = true
   error.value = null
   errorKind.value = null
   try {
-    const res = await tranquilStore.listPatterns(next, 24, listQuery.value)
+    const res = await tranquilStore.listPatterns(next, 24, listQuery.value, listRead.signal)
+    if (version !== listVersion) return
     patterns.value = next === 1 ? res.data : [...patterns.value, ...res.data]
     page.value = res.pagination.page
     totalPages.value = res.pagination.total_pages
   } catch (e) {
-    captureError(e)
+    if (version === listVersion) captureError(e)
   } finally {
-    loading.value = false
+    if (version === listVersion) loading.value = false
   }
 }
 
 async function fetchPlaylistPage(next: number) {
+  const version = ++listVersion
+  listRead?.abort()
+  listRead = new AbortController()
+  loading.value = false
   if (!authStore.isLoggedIn) return
   plLoading.value = true
   error.value = null
   errorKind.value = null
   try {
-    const res = await tranquilStore.listPlaylists(next, 24, listQuery.value)
+    const res = await tranquilStore.listPlaylists(next, 24, listQuery.value, listRead.signal)
+    if (version !== listVersion) return
     playlists.value = next === 1 ? res.data : [...playlists.value, ...res.data]
     plPage.value = res.pagination.page
     plTotalPages.value = res.pagination.total_pages
   } catch (e) {
-    captureError(e)
+    if (version === listVersion) captureError(e)
   } finally {
-    plLoading.value = false
+    if (version === listVersion) plLoading.value = false
   }
 }
 
@@ -433,16 +445,25 @@ function openPlaylist(pl: StorePlaylist) {
 
 // Refetch page 1 of the active list when the tab, sort, or (debounced) search changes.
 let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch([mode, sortBy, sortOrder], () => void refresh())
+watch([mode, sortBy, sortOrder], () => {
+  clearTimeout(searchTimer)
+  void refresh()
+})
 // Mirror the tab into the URL so back-navigation from a playlist restores it
 watch(mode, (m) =>
   router.replace({ query: { ...route.query, tab: m === 'playlists' ? 'playlists' : undefined } }),
 )
 watch(search, () => {
+  listVersion++
+  listRead?.abort()
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => void refresh(), 300)
 })
-onUnmounted(() => clearTimeout(searchTimer))
+onUnmounted(() => {
+  listVersion++
+  listRead?.abort()
+  clearTimeout(searchTimer)
+})
 
 // Tell the table to fetch this pattern from the cloud. The device does the
 // encrypt-for-device + download itself over its device-plane link; we just send

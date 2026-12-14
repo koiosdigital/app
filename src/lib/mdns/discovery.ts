@@ -20,14 +20,7 @@ export const KOIOS_MDNS_DOMAIN = 'local.'
 /** Device families, matching device-api's `devices.type` (uppercased). Clock
  * variants advertise their subtype (nixie/wordclock/fibonacci) as the TXT type. */
 export type KoiosDeviceType =
-  | 'MATRX'
-  | 'NEMOTO'
-  | 'LANTERN'
-  | 'TRANQUIL'
-  | 'NIXIE'
-  | 'WORDCLOCK'
-  | 'FIBONACCI'
-  | 'EINK'
+  'MATRX' | 'NEMOTO' | 'LANTERN' | 'TRANQUIL' | 'NIXIE' | 'WORDCLOCK' | 'FIBONACCI' | 'EINK'
 
 const KNOWN_TYPES: KoiosDeviceType[] = [
   'MATRX',
@@ -126,7 +119,7 @@ export async function watchKoiosDevices(
   onEvent: (event: DiscoveryEvent) => void,
 ): Promise<DiscoveryHandle> {
   if (!isDiscoverySupported()) {
-    return { stop: async () => { } }
+    return { stop: async () => {} }
   }
 
   let stopped = false

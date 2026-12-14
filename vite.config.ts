@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
+import sharp from 'sharp'
 import vue from '@vitejs/plugin-vue'
 import ui from '@nuxt/ui/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
@@ -11,6 +12,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 export default defineConfig({
   appType: 'spa',
   plugins: [ui({
+    colorMode: false,
     ui: {
       colors: {
         neutral: 'zinc',
@@ -77,7 +79,17 @@ export default defineConfig({
       defineModel: true,
       propsDestructure: true,
     },
-  }), cloudflare()],
+  }), {
+    name: 'login-background',
+    apply: 'build',
+    enforce: 'pre',
+    async load(id) {
+      if (!id.endsWith('/images/login-bg.jpg')) return
+      const source = await sharp(id).resize({ width: 1280, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+      const ref = this.emitFile({ type: 'asset', name: 'login-bg.webp', source })
+      return 'export default import.meta.ROLLUP_FILE_URL_' + ref
+    },
+  }, cloudflare()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -135,13 +147,13 @@ export default defineConfig({
           }
         },
       },
-      plugins: [
+      plugins: process.env.ANALYZE ? [
         visualizer({
-          filename: 'dist/stats.html',
+          filename: 'stats.html',
           open: false,
           gzipSize: true,
         }),
-      ],
+      ] : [],
     },
   },
 })

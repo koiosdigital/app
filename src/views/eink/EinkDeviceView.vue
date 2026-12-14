@@ -42,7 +42,8 @@
           <template v-if="store.info.battery_rate !== undefined">
             <span class="text-white/60">Rate</span>
             <span class="text-right">
-              {{ store.info.battery_rate >= 0 ? '+' : '' }}{{ store.info.battery_rate.toFixed(1) }} %/hr
+              {{ store.info.battery_rate >= 0 ? '+' : ''
+              }}{{ store.info.battery_rate.toFixed(1) }} %/hr
             </span>
           </template>
           <template v-if="store.info.power_good !== undefined">
@@ -100,8 +101,8 @@
             </UButton>
           </div>
           <p class="text-xs text-white/40">
-            The preset is applied on the frame to the next photo you send and to
-            scheduled server pulls.
+            The preset is applied on the frame to the next photo you send and to scheduled server
+            pulls.
           </p>
         </div>
       </UCard>
@@ -113,7 +114,12 @@
           <div class="flex items-center justify-between gap-4">
             <span class="text-sm font-medium">Wake every</span>
             <div class="flex items-center gap-2">
-              <UInput v-model.number="scheduleForm.sleepMinutes" type="number" :min="1" class="w-24" />
+              <UInput
+                v-model.number="scheduleForm.sleepMinutes"
+                type="number"
+                :min="1"
+                class="w-24"
+              />
               <span class="text-sm text-white/60">min</span>
             </div>
           </div>
@@ -189,13 +195,7 @@
           Add photo
         </UButton>
       </div>
-      <input
-        ref="fileInput"
-        type="file"
-        accept="image/*"
-        class="hidden"
-        @change="onPickFile"
-      />
+      <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onPickFile" />
 
       <p class="-mt-2 text-xs text-white/40">
         Photos are kept on your phone. Sending one pushes it to the frame.

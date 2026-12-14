@@ -50,62 +50,62 @@
     />
 
     <TranquilSessionGate :state="session.state.value" @retry="session.retry">
-    <div v-if="loading" class="flex flex-1 items-center justify-center py-20">
-      <UIcon name="i-fa6-solid:spinner" class="h-8 w-8 animate-spin text-white/50" />
-    </div>
-
-    <!-- pb clears the fixed bottom tab bar -->
-    <div v-else-if="pattern" class="flex flex-col gap-6 px-5 pt-6 pb-28">
-      <UAlert v-if="error" color="error" icon="i-fa6-solid:circle-exclamation" :title="error" />
-
-      <div class="mx-auto w-full max-w-xs">
-        <TranquilPatternThumb :src="thumbnailUrl" :alt="pattern.name" />
+      <div v-if="loading" class="flex flex-1 items-center justify-center py-20">
+        <UIcon name="i-fa6-solid:spinner" class="h-8 w-8 animate-spin text-white/50" />
       </div>
 
-      <div class="text-center">
-        <h2 class="text-xl font-semibold">{{ pattern.name }}</h2>
-        <p v-if="pattern.creator" class="text-sm text-white/60">by {{ pattern.creator }}</p>
+      <!-- pb clears the fixed bottom tab bar -->
+      <div v-else-if="pattern" class="flex flex-col gap-6 px-5 pt-6 pb-28">
+        <UAlert v-if="error" color="error" icon="i-fa6-solid:circle-exclamation" :title="error" />
+
+        <div class="mx-auto w-full max-w-xs">
+          <TranquilPatternThumb :src="thumbnailUrl" :alt="pattern.name" />
+        </div>
+
+        <div class="text-center">
+          <h2 class="text-xl font-semibold">{{ pattern.name }}</h2>
+          <p v-if="pattern.creator" class="text-sm text-white/60">by {{ pattern.creator }}</p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <UButton
+            color="primary"
+            size="lg"
+            block
+            icon="i-fa6-solid:play"
+            :loading="playing"
+            @click="play"
+          >
+            Play
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="soft"
+            size="lg"
+            block
+            icon="i-fa6-solid:list"
+            @click="openPlaylists"
+          >
+            Add to playlist
+          </UButton>
+          <UButton
+            color="error"
+            variant="soft"
+            size="lg"
+            block
+            icon="i-fa6-solid:trash"
+            @click="showDelete = true"
+          >
+            Delete
+          </UButton>
+        </div>
       </div>
 
-      <div class="flex flex-col gap-3">
-        <UButton
-          color="primary"
-          size="lg"
-          block
-          icon="i-fa6-solid:play"
-          :loading="playing"
-          @click="play"
-        >
-          Play
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="soft"
-          size="lg"
-          block
-          icon="i-fa6-solid:list"
-          @click="openPlaylists"
-        >
-          Add to playlist
-        </UButton>
-        <UButton
-          color="error"
-          variant="soft"
-          size="lg"
-          block
-          icon="i-fa6-solid:trash"
-          @click="showDelete = true"
-        >
-          Delete
-        </UButton>
+      <div v-else class="flex flex-col items-center gap-4 px-5 py-16 text-center">
+        <UIcon name="i-fa6-solid:circle-exclamation" class="h-8 w-8 text-white/30" />
+        <p class="text-white/70">{{ error ?? 'Pattern not found on this table.' }}</p>
+        <UButton color="neutral" variant="soft" @click="router.back()">Go back</UButton>
       </div>
-    </div>
-
-    <div v-else class="flex flex-col items-center gap-4 px-5 py-16 text-center">
-      <UIcon name="i-fa6-solid:circle-exclamation" class="h-8 w-8 text-white/30" />
-      <p class="text-white/70">{{ error ?? 'Pattern not found on this table.' }}</p>
-      <UButton color="neutral" variant="soft" @click="router.back()">Go back</UButton>
-    </div>
     </TranquilSessionGate>
 
     <TranquilTabBar />

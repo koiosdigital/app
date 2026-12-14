@@ -22,6 +22,7 @@ export interface MethodCapabilities {
   popType: 'numeric' | 'color' | 'none' | null
   /** Whether the device has a crypto module (Koios kd_console extension). */
   hasCrypto: boolean
+  claimAccount: boolean
   /** Whether the method supports scanning for nearby APs over BLE. */
   supportsWifiScan: boolean
   /** Security version the device asked for (esp-prov only; undefined elsewhere). */

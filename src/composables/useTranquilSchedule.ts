@@ -96,7 +96,10 @@ export function useTranquilSchedule(session: ReturnType<typeof useTranquilSessio
     reloadTimer = null
   }
 
-  async function persist(next: { items?: ScheduleItem[]; quiet_hours?: QuietHours }): Promise<void> {
+  async function persist(next: {
+    items?: ScheduleItem[]
+    quiet_hours?: QuietHours
+  }): Promise<void> {
     const prevItems = items.value
     const prevQuiet = quiet.value
     if (next.items) items.value = [...next.items].sort(byTime)

@@ -28,76 +28,76 @@
     />
 
     <TranquilSessionGate :state="session.state.value" @retry="session.retry">
-    <div v-if="loading" class="flex flex-1 items-center justify-center py-20">
-      <UIcon name="i-fa6-solid:spinner" class="h-8 w-8 animate-spin text-white/50" />
-    </div>
-
-    <div v-else-if="playlist" class="flex flex-col gap-6 px-5 py-6 pb-28">
-      <UAlert v-if="error" color="error" icon="i-fa6-solid:circle-exclamation" :title="error" />
-
-      <div class="mx-auto w-full max-w-xs">
-        <TranquilPatternThumb :src="featuredThumb" :alt="playlist.name" />
+      <div v-if="loading" class="flex flex-1 items-center justify-center py-20">
+        <UIcon name="i-fa6-solid:spinner" class="h-8 w-8 animate-spin text-white/50" />
       </div>
 
-      <div class="text-center">
-        <h2 class="text-xl font-semibold">{{ playlist.name }}</h2>
-        <p class="text-sm text-white/50">{{ playlistPatterns.length }} patterns</p>
-      </div>
+      <div v-else-if="playlist" class="flex flex-col gap-6 px-5 py-6 pb-28">
+        <UAlert v-if="error" color="error" icon="i-fa6-solid:circle-exclamation" :title="error" />
 
-      <UButton
-        color="primary"
-        size="lg"
-        block
-        icon="i-fa6-solid:play"
-        :disabled="!playlistPatterns.length"
-        :loading="playing"
-        @click="playAll"
-      >
-        Play
-      </UButton>
+        <div class="mx-auto w-full max-w-xs">
+          <TranquilPatternThumb :src="featuredThumb" :alt="playlist.name" />
+        </div>
 
-      <p
-        v-if="!playlistPatterns.length"
-        class="rounded-lg border border-dashed border-white/20 p-8 text-center text-white/60"
-      >
-        No patterns yet. Add some below.
-      </p>
+        <div class="text-center">
+          <h2 class="text-xl font-semibold">{{ playlist.name }}</h2>
+          <p class="text-sm text-white/50">{{ playlistPatterns.length }} patterns</p>
+        </div>
 
-      <div v-else class="flex flex-col gap-2">
-        <UCard
-          v-for="(pattern, index) in playlistPatterns"
-          :key="pattern.uuid"
-          class="bg-white/5"
-          :ui="{ body: 'p-2' }"
+        <UButton
+          color="primary"
+          size="lg"
+          block
+          icon="i-fa6-solid:play"
+          :disabled="!playlistPatterns.length"
+          :loading="playing"
+          @click="playAll"
         >
-          <div class="flex items-center gap-3">
-            <div class="w-12 shrink-0">
-              <TranquilPatternThumb :src="thumbUrl(pattern.uuid)" flat :alt="pattern.name" />
+          Play
+        </UButton>
+
+        <p
+          v-if="!playlistPatterns.length"
+          class="rounded-lg border border-dashed border-white/20 p-8 text-center text-white/60"
+        >
+          No patterns yet. Add some below.
+        </p>
+
+        <div v-else class="flex flex-col gap-2">
+          <UCard
+            v-for="(pattern, index) in playlistPatterns"
+            :key="pattern.uuid"
+            class="bg-white/5"
+            :ui="{ body: 'p-2' }"
+          >
+            <div class="flex items-center gap-3">
+              <div class="w-12 shrink-0">
+                <TranquilPatternThumb :src="thumbUrl(pattern.uuid)" flat :alt="pattern.name" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium">{{ pattern.name }}</p>
+                <p class="text-xs text-white/40">#{{ index + 1 }}</p>
+              </div>
+              <UButton
+                color="primary"
+                variant="ghost"
+                icon="i-fa6-solid:play"
+                square
+                size="sm"
+                @click="playFrom(pattern.uuid)"
+              />
+              <UButton
+                color="neutral"
+                variant="ghost"
+                icon="i-fa6-solid:xmark"
+                square
+                size="sm"
+                @click="removePattern(pattern.uuid)"
+              />
             </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium">{{ pattern.name }}</p>
-              <p class="text-xs text-white/40">#{{ index + 1 }}</p>
-            </div>
-            <UButton
-              color="primary"
-              variant="ghost"
-              icon="i-fa6-solid:play"
-              square
-              size="sm"
-              @click="playFrom(pattern.uuid)"
-            />
-            <UButton
-              color="neutral"
-              variant="ghost"
-              icon="i-fa6-solid:xmark"
-              square
-              size="sm"
-              @click="removePattern(pattern.uuid)"
-            />
-          </div>
-        </UCard>
+          </UCard>
+        </div>
       </div>
-    </div>
     </TranquilSessionGate>
 
     <Teleport v-if="isActive && playlist" to="#app-footer">

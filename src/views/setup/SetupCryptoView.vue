@@ -9,6 +9,7 @@
           color="neutral"
           variant="ghost"
           icon="i-fa6-solid:arrow-left"
+          aria-label="Back"
           square
           @click="router.back()"
         />
@@ -554,6 +555,10 @@ async function checkCryptoStatus() {
 }
 
 async function getAndSendClaimToken() {
+  if (!bleStore.connection.capabilities?.claimAccount) {
+    await router.push('/setup/network')
+    return
+  }
   error.value = undefined
   isGettingClaimToken.value = true
 

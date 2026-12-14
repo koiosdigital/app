@@ -40,8 +40,8 @@
     <span class="k-lamp k-lamp--off" aria-hidden="true" />
     <p class="k-eyebrow">Not reachable</p>
     <p class="max-w-[32ch] text-sm text-muted">
-      The table is controlled over your local network and wasn't found. Make sure you're on the
-      same Wi-Fi, then try again or open it from the device list.
+      The table is controlled over your local network and wasn't found. Make sure you're on the same
+      Wi-Fi, then try again or open it from the device list.
     </p>
     <div class="flex gap-2">
       <UButton color="primary" variant="soft" size="sm" @click="$emit('retry')">Try again</UButton>

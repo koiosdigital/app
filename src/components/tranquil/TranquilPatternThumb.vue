@@ -2,9 +2,10 @@
   <!-- Pattern thumbnails are transparent PNGs of the ball's path drawn in WHITE
        (the on-device thumbnailer). White lines vanish on a light backdrop, so
        render them over a mid-grey disc where they read clearly. -->
-  <div class="tranquil-thumb" :class="{ 'tranquil-thumb--flat': flat }">
+  <div ref="disc" class="tranquil-thumb" :class="{ 'tranquil-thumb--flat': flat }">
     <img
       v-if="resolvedSrc"
+      :key="resolvedSrc"
       :src="resolvedSrc"
       :alt="alt ?? ''"
       class="tranquil-thumb__img"
@@ -15,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { ENV } from '@/config/environment'
 import { useAuthenticatedImage } from '@/composables/useAuthenticatedImage'
 
@@ -32,8 +33,25 @@ const props = withDefaults(
 // user bearer, so they can't be a plain <img src>: fetch those to a blob. A
 // table's own LAN thumbnail loads directly. Deciding here keeps the views
 // transport-blind: they just pass whatever `thumbUrl()` gave them.
-const needsAuth = computed(() => !!props.src && props.src.startsWith(ENV.apiBaseUrl))
-const { blobUrl } = useAuthenticatedImage(computed(() => (needsAuth.value ? props.src : null)))
+const disc = ref<HTMLElement>()
+const visible = ref(typeof IntersectionObserver === 'undefined')
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  if (visible.value || !disc.value) return
+  observer = new IntersectionObserver(
+    ([entry]) => {
+      visible.value = entry?.isIntersecting ?? false
+    },
+    { rootMargin: '100px' },
+  )
+  observer.observe(disc.value)
+})
+onUnmounted(() => observer?.disconnect())
+
+const needsAuth = computed(() => !!props.src && props.src.startsWith(ENV.apiBaseUrl + '/'))
+const { blobUrl } = useAuthenticatedImage(
+  computed(() => (visible.value && needsAuth.value ? props.src : null)),
+)
 const resolvedSrc = computed(() => (needsAuth.value ? blobUrl.value : props.src))
 
 // A broken/empty image should fall back to the empty disc, not a broken icon.

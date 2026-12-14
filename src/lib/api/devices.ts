@@ -16,14 +16,6 @@ export type ShareInviteCreated = components['schemas']['ShareInviteCreatedDto']
 // Transfer types
 export type DeviceTransfer = components['schemas']['DeviceTransferDto']
 export type PendingTransfer = components['schemas']['PendingTransferDto']
-// Backend OpenAPI does not yet expose AcceptShareResultDto / /v1/shares/accept.
-// Mirror the response shape locally until the schema is regenerated.
-export interface AcceptShareResult {
-  message: string
-  deviceId: string
-  deviceName: string
-}
-
 /**
  * Device API service
  */
@@ -44,8 +36,9 @@ export const devicesApi = {
   /**
    * Get a specific device by ID
    */
-  async getDevice(id: string) {
+  async getDevice(id: string, signal?: AbortSignal) {
     const { data, error } = await apiClient.GET('/v1/devices/{id}', {
+      signal,
       params: {
         path: { id },
       },
@@ -113,8 +106,9 @@ export const devicesApi = {
   /**
    * Get installations for a device
    */
-  async getInstallations(deviceId: string) {
+  async getInstallations(deviceId: string, signal?: AbortSignal) {
     const { data, error } = await apiClient.GET('/v1/devices/{deviceId}/installations', {
+      signal,
       params: {
         path: { deviceId },
       },
@@ -373,34 +367,6 @@ export const devicesApi = {
     if (error) {
       throw new Error(getErrorMessage(error, 'Failed to cancel transfer'))
     }
-  },
-
-  /**
-   * Accept a share invite using token from email.
-   * Bypasses the typed client because the backend OpenAPI doesn't yet
-   * expose /v1/shares/accept. Remove the casts once the schema catches up.
-   */
-  async acceptShareInvite(token: string): Promise<AcceptShareResult> {
-    const { data, error } = await (
-      apiClient as unknown as {
-        POST: (
-          path: string,
-          init: { body: unknown },
-        ) => Promise<{ data?: AcceptShareResult; error?: unknown }>
-      }
-    ).POST('/v1/shares/accept', {
-      body: { token },
-    })
-
-    if (error) {
-      throw new Error(getErrorMessage(error, 'Failed to accept invite'))
-    }
-
-    if (!data) {
-      throw new Error('Accept share returned no data')
-    }
-
-    return data
   },
 }
 

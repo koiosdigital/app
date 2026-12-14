@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-import { Preferences } from '@capacitor/preferences'
+import { credentials } from '@/lib/auth/credentials'
 import { KoiosOidcClient, OauthUserCancelledError } from './oauthlib'
 import { jwtDecode } from 'jwt-decode'
 
@@ -25,9 +25,9 @@ const CLOCK_SKEW_SECONDS = 30
  */
 async function setOrRemovePreference(key: string, value?: string) {
   if (value) {
-    await Preferences.set({ key, value })
+    await credentials.set({ key, value })
   } else {
-    await Preferences.remove({ key })
+    await credentials.remove({ key })
   }
 }
 
@@ -49,6 +49,7 @@ function isTerminalRefreshError(error: unknown): boolean {
  */
 export const useAuthStore = defineStore('auth', () => {
   // State
+  const sessionRevision = ref(0)
   const accessToken = ref<string>()
   const refreshToken = ref<string>()
   const idToken = ref<string>()
@@ -100,9 +101,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function doInitialize() {
     const [accessResult, refreshResult, idResult] = await Promise.all([
-      Preferences.get({ key: TOKEN_KEYS.ACCESS }),
-      Preferences.get({ key: TOKEN_KEYS.REFRESH }),
-      Preferences.get({ key: TOKEN_KEYS.ID }),
+      credentials.get({ key: TOKEN_KEYS.ACCESS }),
+      credentials.get({ key: TOKEN_KEYS.REFRESH }),
+      credentials.get({ key: TOKEN_KEYS.ID }),
     ])
 
     accessToken.value = accessResult.value ?? undefined
@@ -124,7 +125,9 @@ export const useAuthStore = defineStore('auth', () => {
     nextAccessToken?: string,
     nextRefreshToken?: string,
     nextIdToken?: string,
+    rotating = false,
   ) {
+    if (!rotating) sessionRevision.value++
     accessToken.value = nextAccessToken
     refreshToken.value = nextRefreshToken
     idToken.value = nextIdToken
@@ -190,15 +193,19 @@ export const useAuthStore = defineStore('auth', () => {
       return undefined
     }
 
+    const revision = sessionRevision.value
     try {
       const response = await KoiosOidcClient.refreshToken(refreshToken.value)
+      if (revision !== sessionRevision.value) return undefined
       await persistTokens(
         response.access_token,
         response.refresh_token ?? refreshToken.value,
         response.id_token ?? idToken.value,
+        true,
       )
       return accessToken.value
     } catch (error) {
+      if (revision !== sessionRevision.value) return undefined
       if (isTerminalRefreshError(error)) {
         console.error('Token refresh rejected; signing out', error)
         await logout()
@@ -257,6 +264,7 @@ export const useAuthStore = defineStore('auth', () => {
     // State
     isLoggedIn,
     accessTokenExpired,
+    sessionRevision,
 
     // Actions
     initialize,
@@ -265,6 +273,10 @@ export const useAuthStore = defineStore('auth', () => {
     getAccessToken,
     getIdToken,
     refreshAccessToken,
+    async refreshRejectedToken(rejected: string) {
+      if (accessToken.value !== rejected) return accessToken.value
+      return refreshAccessToken()
+    },
     logout,
   }
 })

@@ -25,7 +25,9 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <h3 class="font-semibold">Quiet hours</h3>
-                <UBadge v-if="sched.quietNow.value" color="warning" variant="soft">Quiet now</UBadge>
+                <UBadge v-if="sched.quietNow.value" color="warning" variant="soft"
+                  >Quiet now</UBadge
+                >
               </div>
               <UButton
                 size="xs"
@@ -41,8 +43,8 @@
           </template>
 
           <p v-if="!quietForm.windows.length" class="text-sm text-white/50">
-            No quiet hours. Add a window to keep the table still and dark at night; schedules
-            that honor quiet hours are skipped while one is active.
+            No quiet hours. Add a window to keep the table still and dark at night; schedules that
+            honor quiet hours are skipped while one is active.
           </p>
 
           <div
@@ -58,7 +60,9 @@
                   type="button"
                   class="h-7 w-7 rounded-full text-xs font-semibold transition-colors"
                   :class="
-                    hasDay(w.day_mask, bit) ? 'bg-primary-500 text-white' : 'bg-white/10 text-white/60'
+                    hasDay(w.day_mask, bit)
+                      ? 'bg-primary-500 text-white'
+                      : 'bg-white/10 text-white/60'
                   "
                   :aria-label="dayFull[bit]"
                   @click="w.day_mask ^= 1 << bit"
@@ -105,8 +109,8 @@
               <div>
                 <p class="text-sm font-medium">Pause the table</p>
                 <p class="text-xs text-white/50">
-                  Whatever is playing pauses when a window starts and picks up again when it
-                  ends. Play and pause still work in between.
+                  Whatever is playing pauses when a window starts and picks up again when it ends.
+                  Play and pause still work in between.
                 </p>
               </div>
               <USwitch v-model="quietForm.pause_playback" />
@@ -249,7 +253,9 @@
                   type="button"
                   class="h-8 w-8 rounded-full text-xs font-semibold transition-colors"
                   :class="
-                    hasDay(form.days, bit) ? 'bg-primary-500 text-white' : 'bg-white/10 text-white/60'
+                    hasDay(form.days, bit)
+                      ? 'bg-primary-500 text-white'
+                      : 'bg-white/10 text-white/60'
                   "
                   :aria-label="dayFull[bit]"
                   @click="form.days ^= 1 << bit"
@@ -276,7 +282,9 @@
                   type="button"
                   class="min-w-16 flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors"
                   :class="
-                    form.kind === k.id ? 'bg-primary-500 text-white' : 'text-white/60 hover:text-white'
+                    form.kind === k.id
+                      ? 'bg-primary-500 text-white'
+                      : 'text-white/60 hover:text-white'
                   "
                   @click="form.kind = k.id"
                 >
@@ -377,7 +385,9 @@
                     <div class="space-y-1">
                       <div class="flex items-center justify-between text-sm">
                         <span>Brightness</span>
-                        <span class="text-white/60">{{ Math.round((form.brightness / 255) * 100) }}%</span>
+                        <span class="text-white/60"
+                          >{{ Math.round((form.brightness / 255) * 100) }}%</span
+                        >
                       </div>
                       <USlider v-model="form.brightness" :min="0" :max="255" :step="5" />
                     </div>
@@ -660,7 +670,12 @@ watch(sched.quiet, (q, old) => {
 })
 
 function addWindow() {
-  quietForm.windows.push({ day_mask: EVERY_DAY, start_min: 22 * 60, end_min: 7 * 60, enabled: true })
+  quietForm.windows.push({
+    day_mask: EVERY_DAY,
+    start_min: 22 * 60,
+    end_min: 7 * 60,
+    enabled: true,
+  })
 }
 
 async function saveQuiet() {

@@ -19,7 +19,7 @@
           <UButton
             color="neutral"
             variant="ghost"
-            :icon="pinnedByUser ? 'i-fa6-solid:thumbtack' : 'i-fa6-regular:thumbtack'"
+            icon="i-fa6-solid:thumbtack"
             square
             :loading="pinning"
             :class="{ 'text-primary-400': pinnedByUser }"

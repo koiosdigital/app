@@ -10,7 +10,7 @@
  */
 
 import { ENV } from '@/config/environment'
-import { useAuthStore } from '@/stores/auth/auth'
+import { authenticatedFetch } from '@/lib/api/client'
 
 const BASE = `${ENV.apiBaseUrl}/v1/store`
 
@@ -55,11 +55,10 @@ export class StoreError extends Error {
   }
 }
 
-async function authFetch(path: string): Promise<Response> {
-  const token = await useAuthStore().getAccessToken()
+async function authFetch(path: string, signal?: AbortSignal): Promise<Response> {
   let res: Response
   try {
-    res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${token}` } })
+    res = await authenticatedFetch(`${BASE}${path}`, { signal })
   } catch {
     throw new StoreError('network', 'Cannot reach the store. Check your connection.')
   }
@@ -93,14 +92,24 @@ function pageQuery(page: number, perPage: number, query?: StoreListQuery): strin
 
 export const tranquilStore = {
   /** Paginated catalog. NOTE: the store is 1-based (unlike the local device). */
-  async listPatterns(page = 1, perPage = 24, query?: StoreListQuery): Promise<StorePatternPage> {
-    const res = await authFetch(`/patterns?${pageQuery(page, perPage, query)}`)
+  async listPatterns(
+    page = 1,
+    perPage = 24,
+    query?: StoreListQuery,
+    signal?: AbortSignal,
+  ): Promise<StorePatternPage> {
+    const res = await authFetch(`/patterns?${pageQuery(page, perPage, query)}`, signal)
     return res.json() as Promise<StorePatternPage>
   },
 
   /** Curated playlists, each with its ordered patterns. 1-based like /patterns. */
-  async listPlaylists(page = 1, perPage = 24, query?: StoreListQuery): Promise<StorePlaylistPage> {
-    const res = await authFetch(`/playlists?${pageQuery(page, perPage, query)}`)
+  async listPlaylists(
+    page = 1,
+    perPage = 24,
+    query?: StoreListQuery,
+    signal?: AbortSignal,
+  ): Promise<StorePlaylistPage> {
+    const res = await authFetch(`/playlists?${pageQuery(page, perPage, query)}`, signal)
     return res.json() as Promise<StorePlaylistPage>
   },
 

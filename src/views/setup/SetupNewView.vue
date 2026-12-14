@@ -9,6 +9,7 @@
           color="neutral"
           variant="ghost"
           icon="i-fa6-solid:arrow-left"
+          aria-label="Back"
           square
           @click="router.push('/')"
         />

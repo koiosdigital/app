@@ -3,7 +3,7 @@ import '@/icons'
 
 import '@/assets/css/main.css'
 
-import { createApp } from 'vue'
+import { createApp, nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import { createHead } from '@unhead/vue/client'
 import { App as CapacitorApp } from '@capacitor/app'
@@ -20,7 +20,9 @@ const app = createApp(App)
 // A render/setup error used to leave the RouterView empty with nothing in the
 // UI and nothing in the console on device. Log it; the page transition and
 // the router recover on the next navigation.
+let bootFailed = false
 app.config.errorHandler = (err, _instance, info) => {
+  bootFailed = true
   console.error(`[app] ${info}:`, err)
 }
 
@@ -29,9 +31,10 @@ app.config.errorHandler = (err, _instance, info) => {
 // the user on a page that will never load.
 router.onError((err, to) => {
   const text = String(err)
-  const chunkFailure = /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
-    text,
-  )
+  const chunkFailure =
+    /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk/i.test(
+      text,
+    )
   if (chunkFailure && !sessionStorage.getItem('chunk-reload')) {
     sessionStorage.setItem('chunk-reload', '1')
     window.location.assign(to.fullPath)
@@ -59,6 +62,16 @@ if (Capacitor.isNativePlatform()) {
     }
     try {
       const parsed = new URL(url)
+      const universal = parsed.origin === 'https://app.koiosdigital.net'
+      if (!universal && parsed.protocol !== 'net.koiosdigital.app:') return
+      if (
+        parsed.username ||
+        parsed.password ||
+        parsed.port ||
+        /^(?:\/\/)|\\|%2f|%5c/i.test(parsed.pathname)
+      )
+        return
+      if (!universal && parsed.host && !/^[a-z0-9-]+$/i.test(parsed.host)) return
 
       // OAuth flows (main login and app-install) run entirely inside
       // ASWebAuthenticationSession and never reach this listener. What
@@ -86,9 +99,8 @@ if (Capacitor.isNativePlatform()) {
       // the path so it resolves to the real route (/oauth/callback). Universal
       // links (https://app.koiosdigital.net/...) carry the real domain in the
       // host and must keep dropping it.
-      const isUniversalLink = parsed.protocol === 'https:' || parsed.protocol === 'http:'
       const pathname =
-        !isUniversalLink && parsed.host ? `/${parsed.host}${parsed.pathname}` : parsed.pathname
+        !universal && parsed.host ? `/${parsed.host}${parsed.pathname}` : parsed.pathname
 
       const path = `${pathname}${parsed.search}${parsed.hash}`
       if (path) {
@@ -103,10 +115,16 @@ if (Capacitor.isNativePlatform()) {
 app.mount('#app')
 
 if (Capacitor.isNativePlatform()) {
-  // Live-update (OTA): mark this bundle healthy so it isn't auto-rolled-back
-  // after `readyTimeout`. With autoUpdateStrategy:'background' the plugin syncs
-  // and downloads new bundles on its own — here we only confirm readiness.
-  import('@capawesome/capacitor-live-update')
-    .then(({ LiveUpdate }) => LiveUpdate.ready())
-    .catch((err) => console.warn('LiveUpdate.ready() failed', err))
+  // Keep the watchdog armed on chunk failures, failed renders or a blank route.
+  router
+    .isReady()
+    .then(async () => {
+      await nextTick()
+      await new Promise(requestAnimationFrame)
+      const screen = document.querySelector('[data-route-screen]')
+      if (bootFailed || !screen?.getClientRects().length || !screen.textContent?.trim()) return
+      const { LiveUpdate } = await import('@capawesome/capacitor-live-update')
+      await LiveUpdate.ready()
+    })
+    .catch((err) => console.warn('Live update boot check failed', err))
 }

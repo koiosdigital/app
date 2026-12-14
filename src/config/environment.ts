@@ -2,18 +2,38 @@
  * Centralized environment configuration
  */
 
-const isDev = import.meta.env.DEV && false
+const isDev = import.meta.env.DEV
+const local = isDev && import.meta.env.VITE_USE_PRODUCTION !== 'true'
+function target(override: string | undefined, port: number, production: string) {
+  if (!local) return production
+  const origin = new URL(override || 'http://localhost:' + port)
+  if (
+    !['http:', 'https:'].includes(origin.protocol) ||
+    /(^|\.)koiosdigital\.net$|(^|\.)koios\.sh$/i.test(origin.hostname.replace(/\.$/, ''))
+  ) {
+    throw new Error('Choose a local service origin or explicitly enable VITE_USE_PRODUCTION')
+  }
+  return origin.origin
+}
+const auth = target(import.meta.env.VITE_AUTH_ORIGIN, 3000, 'https://auth.koiosdigital.net')
+const app = local ? window.location.origin : 'https://app.koiosdigital.net'
 
 export const ENV = {
   /** App URLs */
-  appUrl: 'https://app.koiosdigital.net',
-  appNativeUrl: 'https://app.koiosdigital.net',
+  appUrl: app,
+  appNativeUrl: app,
 
   /** API Configuration */
-  apiBaseUrl: isDev ? 'http://localhost:9090' : 'https://api.koiosdigital.net',
+  apiBaseUrl: target(import.meta.env.VITE_API_ORIGIN, 8787, 'https://api.koiosdigital.net'),
+  provisioningUrl: target(
+    import.meta.env.VITE_PROVISIONING_ORIGIN,
+    8788,
+    'https://provisioning.api.koiosdigital.net',
+  ),
+  devTarget: isDev ? (local ? 'Local · ' + auth : 'Production services') : '',
 
   /** External URLs */
-  accountPortalUrl: 'https://auth.koiosdigital.net/dashboard/profile',
+  accountPortalUrl: auth + '/dashboard/profile',
   supportUrl: 'https://koiosdigital.net/support',
   supportEmail: 'support@koiosdigital.net',
 
@@ -26,8 +46,10 @@ export const ENV = {
 
   /** OAuth/OIDC Configuration */
   oauth: {
-    authority: 'https://auth.koiosdigital.net',
-    clientId: '5e073f3e-89d1-4f43-89a4-bd555a1eca88',
+    authority: auth,
+    clientId: local
+      ? import.meta.env.VITE_OAUTH_CLIENT_ID || 'koios-local'
+      : '5e073f3e-89d1-4f43-89a4-bd555a1eca88',
     redirectPath: '/login/callback',
     postLogoutRedirectPath: '/login',
     /**
@@ -42,8 +64,8 @@ export const ENV = {
      *
      * Android keeps the custom scheme, declared in its intent filters.
      */
-    nativeRedirectUrl: 'https://app.koiosdigital.net/login/callback',
-    nativePostLogoutRedirectUrl: 'https://app.koiosdigital.net/login',
+    nativeRedirectUrl: app + '/login/callback',
+    nativePostLogoutRedirectUrl: app + '/login',
     scope: 'openid profile email offline_access',
   },
 } as const

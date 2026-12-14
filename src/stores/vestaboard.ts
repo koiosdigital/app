@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { Preferences } from '@capacitor/preferences'
+import { credentials } from '@/lib/auth/credentials'
 import {
   refreshTokens,
   requestEmailCode,
@@ -10,7 +10,7 @@ import {
 } from '@/lib/vestaboard/auth'
 import { vestaboardQuery, VestaboardApiError } from '@/lib/vestaboard/client'
 
-// Persisted in Capacitor Preferences (Keychain-backed on iOS), namespaced so
+// Persisted in the credential vault (Keychain on iOS), namespaced so
 // they never collide with the Koios tokens in the auth store.
 const KEYS = {
   ACCESS: 'vestaboard_access_token',
@@ -25,9 +25,9 @@ const CLOCK_SKEW_MS = 60_000
 
 async function setOrRemove(key: string, value?: string) {
   if (value) {
-    await Preferences.set({ key, value })
+    await credentials.set({ key, value })
   } else {
-    await Preferences.remove({ key })
+    await credentials.remove({ key })
   }
 }
 
@@ -71,10 +71,10 @@ export const useVestaboardStore = defineStore('vestaboard', () => {
   async function initialize() {
     if (initialized.value) return
     const [access, refresh, expires, storedEmail] = await Promise.all([
-      Preferences.get({ key: KEYS.ACCESS }),
-      Preferences.get({ key: KEYS.REFRESH }),
-      Preferences.get({ key: KEYS.EXPIRES }),
-      Preferences.get({ key: KEYS.EMAIL }),
+      credentials.get({ key: KEYS.ACCESS }),
+      credentials.get({ key: KEYS.REFRESH }),
+      credentials.get({ key: KEYS.EXPIRES }),
+      credentials.get({ key: KEYS.EMAIL }),
     ])
     accessToken.value = access.value ?? undefined
     refreshToken.value = refresh.value ?? undefined
@@ -89,7 +89,7 @@ export const useVestaboardStore = defineStore('vestaboard', () => {
     refreshToken.value = undefined
     expiresAt.value = 0
     email.value = undefined
-    await Promise.all(Object.values(KEYS).map((key) => Preferences.remove({ key })))
+    await Promise.all(Object.values(KEYS).map((key) => credentials.remove({ key })))
   }
 
   /** Send the 6-digit sign-in code to `address`. */

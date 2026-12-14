@@ -1,5 +1,5 @@
 import type { BleDevice, BleService } from '@capacitor-community/bluetooth-le'
-import { getDeviceConfig } from '../../config/deviceConfig'
+import { provisioningCapabilities } from '../../config/deviceConfig'
 import { buildCharacteristicMap, ESP_PROV_SERVICE_UUID, type CharacteristicMap } from './transport'
 import { fetchProtoVersion, type ProtoVersionInfo } from './proto-ver'
 import { runSecurityHandshake, type EspProvSecurity } from './session'
@@ -42,11 +42,9 @@ class EspProvMethod implements ProvisioningMethod {
     this.protoVersion = await fetchProtoVersion(deviceId, this.serviceMap)
     this.hasCryptoChar = this.serviceMap.has('kd_console')
 
-    const ui = getDeviceConfig(deviceName)
     return {
       needsSession: true,
-      popType: ui.popType,
-      hasCrypto: ui.hasCrypto && this.hasCryptoChar,
+      ...provisioningCapabilities(deviceName, this.hasCryptoChar),
       supportsWifiScan: true,
       sec_ver: this.protoVersion?.sec_ver,
       protoVer: this.protoVersion?.ver,

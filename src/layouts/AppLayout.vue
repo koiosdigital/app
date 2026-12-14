@@ -3,6 +3,9 @@
     <div class="app-container">
       <!-- Sits above the routed page so it pushes content down instead of
            covering a sticky header. -->
+      <div v-if="ENV.devTarget" class="bg-amber-300 text-center text-xs text-black">
+        {{ ENV.devTarget }}
+      </div>
       <OfflineBanner />
       <slot />
     </div>
@@ -12,6 +15,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
+import { ENV } from '@/config/environment'
 import OfflineBanner from '@/components/OfflineBanner.vue'
 
 /**

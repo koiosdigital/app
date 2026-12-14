@@ -56,7 +56,7 @@
               v-else-if="!searching && searchQuery && results.length === 0"
               class="flex flex-col items-center justify-center py-12 text-center"
             >
-              <UIcon name="i-fa6-solid:magnifying-glass-x" class="h-8 w-8 text-white/30" />
+              <UIcon name="i-fa6-solid:magnifying-glass" class="h-8 w-8 text-white/30" />
               <p class="mt-2 text-sm text-white/50">No results found</p>
             </div>
 

@@ -152,7 +152,9 @@
               <div class="control">
                 <div class="control__label">
                   <span class="k-eyebrow">Light</span>
-                  <span class="k-num control__value">{{ ledOn ? `${ledBrightness}%` : 'Off' }}</span>
+                  <span class="k-num control__value">{{
+                    ledOn ? `${ledBrightness}%` : 'Off'
+                  }}</span>
                 </div>
                 <div class="control__row">
                   <button
@@ -161,7 +163,10 @@
                     :aria-label="ledOn ? 'Turn lights off' : 'Turn lights on'"
                     @click="toggleLed"
                   >
-                    <UIcon :name="ledOn ? 'i-lucide:sun-dim' : 'i-fa6-solid:power-off'" class="h-full w-full" />
+                    <UIcon
+                      :name="ledOn ? 'i-lucide:sun-dim' : 'i-fa6-solid:power-off'"
+                      class="h-full w-full"
+                    />
                   </button>
                   <USlider
                     :model-value="ledBrightness"
@@ -386,10 +391,24 @@ function syncHeader() {
     // Settings (motion config / calibration) needs the config capability;
     // lighting works over both transports (the device mirrors its LED state).
     actions: [
-      { icon: 'i-fa6-solid:calendar', label: 'Schedules', onClick: () => router.push(`${base}/schedules`) },
-      { icon: 'i-fa6-solid:lightbulb', label: 'Lighting', onClick: () => router.push(`${base}/lighting`) },
+      {
+        icon: 'i-fa6-solid:calendar',
+        label: 'Schedules',
+        onClick: () => router.push(`${base}/schedules`),
+      },
+      {
+        icon: 'i-fa6-solid:lightbulb',
+        label: 'Lighting',
+        onClick: () => router.push(`${base}/lighting`),
+      },
       ...(capabilities.config
-        ? [{ icon: 'i-fa6-solid:gear', label: 'Settings', onClick: () => router.push(`${base}/settings`) }]
+        ? [
+            {
+              icon: 'i-fa6-solid:gear',
+              label: 'Settings',
+              onClick: () => router.push(`${base}/settings`),
+            },
+          ]
         : []),
     ],
   })

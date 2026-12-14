@@ -134,6 +134,13 @@
       </template>
     </UModal>
   </div>
+  <a
+    href="https://www.openstreetmap.org/copyright"
+    class="mt-1 block text-xs text-zinc-300 underline"
+    target="_blank"
+    rel="noopener noreferrer"
+    >© OpenStreetMap contributors</a
+  >
 </template>
 
 <script setup lang="ts">

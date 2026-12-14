@@ -15,62 +15,71 @@ function redirectToLogin() {
   })
 }
 
-/**
- * Authentication middleware that adds Bearer token and retries on 401
- */
-const authMiddleware: Middleware = {
-  async onRequest({ request }) {
-    const authStore = useAuthStore()
+// Older native WebViews lack one or both of these AbortSignal methods.
+function fallbackDeadline() {
+  const controller = new AbortController()
+  setTimeout(() => controller.abort(), 15000)
+  return controller.signal
+}
 
-    try {
-      const token = await authStore.getAccessToken()
-      if (token) {
-        request.headers.set('Authorization', `Bearer ${token}`)
-      }
-    } catch (error) {
-      console.error('Failed to get access token for API request:', error)
-    }
+function combineSignals(source: AbortSignal, deadline: AbortSignal) {
+  const controller = new AbortController()
+  const abort = () => {
+    controller.abort()
+    source.removeEventListener('abort', abort)
+    deadline.removeEventListener('abort', abort)
+  }
+  if (source.aborted) abort()
+  else {
+    source.addEventListener('abort', abort)
+    deadline.addEventListener('abort', abort)
+  }
+  return controller.signal
+}
 
-    return request
-  },
+// Save a copy before fetch consumes the body. Streaming/binary writes and
+// transport failures are never automatically replayed.
+export async function authenticatedFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const original = new Request(input, init)
+  const deadline =
+    typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : fallbackDeadline()
+  const signal = AbortSignal.any
+    ? AbortSignal.any([original.signal, deadline])
+    : combineSignals(original.signal, deadline)
+  const request = new Request(original, { signal })
+  const url = new URL(request.url)
+  const license = url.origin === ENV.provisioningUrl && url.pathname.startsWith('/v1/license/')
+  if (!license && url.origin !== ENV.apiBaseUrl && url.origin !== ENV.oauth.authority) {
+    throw new Error('Unexpected API origin')
+  }
+  const auth = useAuthStore()
+  const revision = auth.sessionRevision
+  const token = await auth.getAccessToken()
+  if (revision !== auth.sessionRevision) throw new Error('Session changed')
+  if (token) request.headers.set('Authorization', 'Bearer ' + token)
+  const copy =
+    !request.body || request.headers.get('Content-Type')?.startsWith('application/json')
+      ? request.clone()
+      : null
+  const response = await fetch(request)
+  if (
+    response.status !== 401 ||
+    !copy ||
+    !token ||
+    copy.signal.aborted ||
+    revision !== auth.sessionRevision
+  )
+    return response
 
-  async onResponse({ request, response }) {
-    if (response.status !== 401) return response
-
-    // A 401 despite the proactive refresh in onRequest means the token was
-    // rejected server-side (clock skew, key rotation, revocation). Attempt one
-    // shared refresh + retry before surfacing anything. refreshAccessToken() is
-    // single-flight, so a burst of concurrent 401s coalesces into one refresh
-    // rather than each racing (and invalidating) the rotating refresh token.
-    const authStore = useAuthStore()
-
-    let newToken: string | undefined
-    try {
-      newToken = await authStore.refreshAccessToken()
-    } catch (error) {
-      console.error('Token refresh failed during 401 retry:', error)
-    }
-
-    if (!newToken) {
-      // True auth failure: the refresh token is missing/expired/revoked. The
-      // store has already logged out; send the user to login. The original 401
-      // is returned so genuine auth failures still surface to the caller.
-      redirectToLogin()
-      return response
-    }
-
-    // Retry once with the fresh token via raw fetch (bypasses this middleware,
-    // so there is no refresh loop). A transient expiry is now invisible to the
-    // caller — the retried response is what they see.
-    const retryRequest = new Request(request.url, {
-      method: request.method,
-      headers: new Headers(request.headers),
-      body: request.body,
-      credentials: request.credentials,
-    })
-    retryRequest.headers.set('Authorization', `Bearer ${newToken}`)
-    return await fetch(retryRequest)
-  },
+  // Another request may have already finished the shared refresh.
+  const fresh = await auth.refreshRejectedToken(token)
+  if (!fresh) {
+    if (!auth.isLoggedIn) redirectToLogin()
+    return response
+  }
+  if (fresh === token || revision !== auth.sessionRevision) return response
+  copy.headers.set('Authorization', 'Bearer ' + fresh)
+  return fetch(copy)
 }
 
 /**
@@ -81,7 +90,7 @@ const errorMiddleware: Middleware = {
     if (!response.ok && response.status !== 401) {
       // Log errors (skip 401 since auth middleware handles it)
       console.error('API Error:', {
-        url: response.url,
+        origin: new URL(response.url).origin,
         status: response.status,
         statusText: response.statusText,
       })
@@ -96,10 +105,10 @@ const errorMiddleware: Middleware = {
  */
 export const apiClient = createClient<paths>({
   baseUrl: ENV.apiBaseUrl,
+  fetch: authenticatedFetch,
 })
 
 // Register middleware
-apiClient.use(authMiddleware)
 apiClient.use(errorMiddleware)
 
 /**
@@ -109,33 +118,7 @@ apiClient.use(errorMiddleware)
  * terminal auth failure. `path` is relative to the API base URL.
  */
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
-  const authStore = useAuthStore()
-  const url = `${ENV.apiBaseUrl}${path}`
-  const doFetch = async (token: string | undefined) => {
-    const headers = new Headers(init?.headers ?? {})
-    if (token) headers.set('Authorization', `Bearer ${token}`)
-    if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-    return fetch(url, { ...init, headers })
-  }
-
-  let token: string | undefined
-  try {
-    token = await authStore.getAccessToken()
-  } catch (error) {
-    console.error('Failed to get access token for API request:', error)
-  }
-  const response = await doFetch(token)
-  if (response.status !== 401) return response
-
-  let fresh: string | undefined
-  try {
-    fresh = await authStore.refreshAccessToken()
-  } catch (error) {
-    console.error('Token refresh failed during 401 retry:', error)
-  }
-  if (!fresh) {
-    redirectToLogin()
-    return response
-  }
-  return doFetch(fresh)
+  const headers = new Headers(init?.headers)
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  return authenticatedFetch(ENV.apiBaseUrl + path, { ...init, headers })
 }

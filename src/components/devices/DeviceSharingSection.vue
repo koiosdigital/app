@@ -29,7 +29,7 @@
 
     <!-- Shared users list -->
     <div v-else class="space-y-2">
-      <!-- Pending invites -->
+      <!-- Awaiting verified sign-ins -->
       <div
         v-for="invite in pendingInvites"
         :key="invite.id"
@@ -43,7 +43,7 @@
           </div>
           <div class="min-w-0">
             <p class="text-sm text-white/70 truncate">{{ invite.email }}</p>
-            <p class="text-xs text-amber-400">Pending invite</p>
+            <p class="text-xs text-amber-400">Awaiting verified sign-in</p>
           </div>
         </div>
         <UButton
@@ -97,8 +97,8 @@
 
           <div class="space-y-4">
             <p class="text-sm text-white/70">
-              Enter the email address of the person you want to share this device with. They'll
-              receive an invitation email.
+              We'll email them. Access starts automatically when they open Devices with a verified
+              account for this address.
             </p>
             <UInput
               v-model="inviteEmail"

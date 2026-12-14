@@ -29,7 +29,11 @@
         <UAlert
           v-if="notice"
           :color="noticeColor"
-          :icon="noticeColor === 'warning' ? 'i-fa6-solid:triangle-exclamation' : 'i-fa6-solid:circle-check'"
+          :icon="
+            noticeColor === 'warning'
+              ? 'i-fa6-solid:triangle-exclamation'
+              : 'i-fa6-solid:circle-check'
+          "
           :title="notice"
         />
 
@@ -59,9 +63,13 @@
               <dd class="text-right">{{ config?.calibration.is_valid ? 'Valid' : 'None' }}</dd>
               <template v-if="config?.calibration.is_valid">
                 <dt class="text-white/50">Theta steps / rotation</dt>
-                <dd class="k-num text-right">{{ config.calibration.theta_steps_per_rotation.toLocaleString() }}</dd>
+                <dd class="k-num text-right">
+                  {{ config.calibration.theta_steps_per_rotation.toLocaleString() }}
+                </dd>
                 <dt class="text-white/50">Rho travel (steps)</dt>
-                <dd class="k-num text-right">{{ config.calibration.rho_max_steps.toLocaleString() }}</dd>
+                <dd class="k-num text-right">
+                  {{ config.calibration.rho_max_steps.toLocaleString() }}
+                </dd>
                 <dt class="text-white/50">Calibrated</dt>
                 <dd class="text-right">{{ calibratedAt }}</dd>
               </template>
@@ -103,22 +111,49 @@
         <UCard class="bg-white/5">
           <template #header><h3 class="font-semibold">Motion</h3></template>
           <div class="space-y-4">
-            <UFormField label="Default speed" help="Path speed new patterns start at. The player's speed slider adjusts it live.">
-              <UInputNumber v-model="motion.rho_max_rpm" :min="1" :max="100" :step="1" class="w-full" />
+            <UFormField
+              label="Default speed"
+              help="Path speed new patterns start at. The player's speed slider adjusts it live."
+            >
+              <UInputNumber
+                v-model="motion.rho_max_rpm"
+                :min="1"
+                :max="100"
+                :step="1"
+                class="w-full"
+              />
             </UFormField>
             <div class="grid grid-cols-2 gap-4">
               <UFormField label="Theta current (mA)">
-                <UInputNumber v-model="motion.theta_current_ma" :min="100" :max="1500" :step="50" class="w-full" />
+                <UInputNumber
+                  v-model="motion.theta_current_ma"
+                  :min="100"
+                  :max="1500"
+                  :step="50"
+                  class="w-full"
+                />
               </UFormField>
               <UFormField label="Rho current (mA)">
-                <UInputNumber v-model="motion.rho_current_ma" :min="100" :max="1500" :step="50" class="w-full" />
+                <UInputNumber
+                  v-model="motion.rho_current_ma"
+                  :min="100"
+                  :max="1500"
+                  :step="50"
+                  class="w-full"
+                />
               </UFormField>
             </div>
             <UFormField
               label="StallGuard sensitivity"
               help="Sensorless homing threshold (0-255). Higher trips earlier; too high false-triggers, too low never stalls."
             >
-              <UInputNumber v-model="motion.stallguard_threshold" :min="0" :max="255" :step="1" class="w-full" />
+              <UInputNumber
+                v-model="motion.stallguard_threshold"
+                :min="0"
+                :max="255"
+                :step="1"
+                class="w-full"
+              />
             </UFormField>
 
             <UCollapsible v-model:open="advancedOpen" class="rounded-lg border border-white/10">
@@ -127,7 +162,9 @@
                 variant="ghost"
                 block
                 class="justify-between"
-                :trailing-icon="advancedOpen ? 'i-fa6-solid:chevron-up' : 'i-fa6-solid:chevron-down'"
+                :trailing-icon="
+                  advancedOpen ? 'i-fa6-solid:chevron-up' : 'i-fa6-solid:chevron-down'
+                "
               >
                 Advanced motion
               </UButton>
@@ -138,26 +175,66 @@
                     move; the defaults suit the stock tables.
                   </p>
                   <UFormField label="Acceleration (steps/s²)" help="Ramp steepness per motor.">
-                    <UInputNumber v-model="motion.accel_steps_s2" :min="500" :max="100000" :step="500" class="w-full" />
+                    <UInputNumber
+                      v-model="motion.accel_steps_s2"
+                      :min="500"
+                      :max="100000"
+                      :step="500"
+                      class="w-full"
+                    />
                   </UFormField>
                   <UFormField
                     label="Cornering limit (steps/s)"
                     help="Max per-axis speed jump at a junction. Higher corners faster but marks the sand."
                   >
-                    <UInputNumber v-model="motion.junction_dv_steps_s" :min="10" :max="5000" :step="10" class="w-full" />
+                    <UInputNumber
+                      v-model="motion.junction_dv_steps_s"
+                      :min="10"
+                      :max="5000"
+                      :step="10"
+                      class="w-full"
+                    />
                   </UFormField>
-                  <UFormField label="Theta spin cap (rot/min)" help="Safety limit on how fast the arm may swing near the centre.">
-                    <UInputNumber v-model="motion.theta_max_rot_per_min" :min="0.5" :max="60" :step="0.5" class="w-full" />
+                  <UFormField
+                    label="Theta spin cap (rot/min)"
+                    help="Safety limit on how fast the arm may swing near the centre."
+                  >
+                    <UInputNumber
+                      v-model="motion.theta_max_rot_per_min"
+                      :min="0.5"
+                      :max="60"
+                      :step="0.5"
+                      class="w-full"
+                    />
                   </UFormField>
-                  <UFormField label="Motor idle timeout (s)" help="De-energize the motors after this long idle. 0 keeps them powered.">
-                    <UInputNumber v-model="motion.motor_idle_timeout_s" :min="0" :max="86400" :step="5" class="w-full" />
+                  <UFormField
+                    label="Motor idle timeout (s)"
+                    help="De-energize the motors after this long idle. 0 keeps them powered."
+                  >
+                    <UInputNumber
+                      v-model="motion.motor_idle_timeout_s"
+                      :min="0"
+                      :max="86400"
+                      :step="5"
+                      class="w-full"
+                    />
                   </UFormField>
                   <div class="grid grid-cols-2 gap-4">
                     <UFormField label="Steps / rev" help="Needs reboot + re-home.">
-                      <UInputNumber v-model="motion.steps_per_rev" :min="1" :max="10000" :step="1" class="w-full" />
+                      <UInputNumber
+                        v-model="motion.steps_per_rev"
+                        :min="1"
+                        :max="10000"
+                        :step="1"
+                        class="w-full"
+                      />
                     </UFormField>
                     <UFormField label="Microsteps" help="Needs reboot + re-home.">
-                      <USelect v-model="motion.microsteps" :items="MICROSTEP_OPTIONS" class="w-full" />
+                      <USelect
+                        v-model="motion.microsteps"
+                        :items="MICROSTEP_OPTIONS"
+                        class="w-full"
+                      />
                     </UFormField>
                   </div>
                 </div>
@@ -180,18 +257,42 @@
               brightness live on the Lighting page.
             </p>
             <UFormField label="LED count">
-              <UInputNumber v-model="ledHw.led_count" :min="1" :max="2000" :step="1" class="w-full" />
+              <UInputNumber
+                v-model="ledHw.led_count"
+                :min="1"
+                :max="2000"
+                :step="1"
+                class="w-full"
+              />
             </UFormField>
             <div class="grid grid-cols-2 gap-4">
               <UFormField label="Driver IC">
-                <USelect v-model="ledHw.ic_type" :items="IC_OPTIONS" value-key="value" class="w-full" />
+                <USelect
+                  v-model="ledHw.ic_type"
+                  :items="IC_OPTIONS"
+                  value-key="value"
+                  class="w-full"
+                />
               </UFormField>
               <UFormField label="Pixel format">
-                <USelect v-model="ledHw.format" :items="FORMAT_OPTIONS" value-key="value" class="w-full" />
+                <USelect
+                  v-model="ledHw.format"
+                  :items="FORMAT_OPTIONS"
+                  value-key="value"
+                  class="w-full"
+                />
               </UFormField>
             </div>
-            <UFormField label="Colour order" help="Wire order of the R/G/B bytes. Wrong order shows the wrong colours.">
-              <USelect v-model="ledHw.color_order" :items="ORDER_OPTIONS" value-key="value" class="w-full" />
+            <UFormField
+              label="Colour order"
+              help="Wire order of the R/G/B bytes. Wrong order shows the wrong colours."
+            >
+              <USelect
+                v-model="ledHw.color_order"
+                :items="ORDER_OPTIONS"
+                value-key="value"
+                class="w-full"
+              />
             </UFormField>
             <UFormField v-if="ledHw.format === 'rgbcct'">
               <div class="flex items-center justify-between">
@@ -199,7 +300,13 @@
                 <USwitch v-model="ledHw.white_swap" />
               </div>
             </UFormField>
-            <UButton color="neutral" variant="soft" size="sm" icon="i-fa6-solid:lightbulb" @click="router.push(`${base}/lighting`)">
+            <UButton
+              color="neutral"
+              variant="soft"
+              size="sm"
+              icon="i-fa6-solid:lightbulb"
+              @click="router.push(`${base}/lighting`)"
+            >
               Lighting
             </UButton>
           </div>
@@ -212,7 +319,9 @@
           <div class="space-y-3">
             <p class="text-xs text-white/50">
               Presets set the motion and LED hardware values for a table model in one go.
-              <span v-if="config?.active_preset_id">Currently based on: {{ presetName(config.active_preset_id) }}.</span>
+              <span v-if="config?.active_preset_id"
+                >Currently based on: {{ presetName(config.active_preset_id) }}.</span
+              >
             </p>
             <div class="flex flex-col gap-2">
               <UButton
@@ -285,7 +394,13 @@
             <dd class="k-num text-right">{{ freeHeapKb }}</dd>
           </dl>
           <div class="mt-4">
-            <UButton color="neutral" variant="soft" icon="i-fa6-solid:power-off" :loading="rebooting" @click="reboot">
+            <UButton
+              color="neutral"
+              variant="soft"
+              icon="i-fa6-solid:power-off"
+              :loading="rebooting"
+              @click="reboot"
+            >
               Restart table
             </UButton>
           </div>
@@ -406,11 +521,13 @@ const motion = reactive<MotionConfig>({
   theta_max_rot_per_min: 12,
   motor_idle_timeout_s: 30,
 })
-const ledHw = reactive<Required<Pick<LEDHardwareConfig, 'has_leds' | 'led_count' | 'white_swap'>> & {
-  ic_type: string
-  format: string
-  color_order: string
-}>({
+const ledHw = reactive<
+  Required<Pick<LEDHardwareConfig, 'has_leds' | 'led_count' | 'white_swap'>> & {
+    ic_type: string
+    format: string
+    color_order: string
+  }
+>({
   has_leds: true,
   led_count: 84,
   ic_type: 'fw1906',
@@ -518,7 +635,11 @@ async function save() {
   saving.value = true
   error.value = null
   notice.value = null
-  const before = JSON.parse(snapshot) as { system: SystemConfig; motion: MotionConfig; ledHw: typeof ledHw }
+  const before = JSON.parse(snapshot) as {
+    system: SystemConfig
+    motion: MotionConfig
+    ledHw: typeof ledHw
+  }
   try {
     const api = store.api()
     const jobs: Promise<unknown>[] = []
@@ -561,7 +682,10 @@ async function save() {
     snapshot = draftKey()
     const saved = result as DeviceConfig | null
     if (saved?.reboot_required) {
-      showNotice('Saved. Steps or microsteps changed: restart the table and run a full calibration.', 'warning')
+      showNotice(
+        'Saved. Steps or microsteps changed: restart the table and run a full calibration.',
+        'warning',
+      )
     } else if (ledChanged) {
       showNotice('Saved. The LED strip has been reconfigured.')
     } else {

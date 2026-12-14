@@ -22,8 +22,7 @@ export type { DownloadState, LedSnapshot, UploadProgress } from '@/lib/tranquil/
 
 /** Which table to bind, and over which transport. */
 export type TranquilTarget =
-  | { transport: 'lan'; device: LocalDevice }
-  | { transport: 'cloud'; device: CloudDeviceRef }
+  { transport: 'lan'; device: LocalDevice } | { transport: 'cloud'; device: CloudDeviceRef }
 
 // A download/upload that hasn't advanced in this long is assumed dead (device
 // went offline, or we missed the terminal frame while disconnected). Progress

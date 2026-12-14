@@ -31,7 +31,7 @@
             <span class="font-medium">Tubes</span>
             <USwitch
               :model-value="store.nixie.on"
-              @update:model-value="(on) => store.setNixie({ on })"
+              @update:model-value="(on: boolean) => store.setNixie({ on })"
             />
           </div>
         </UCard>
@@ -60,14 +60,14 @@
               <span class="font-medium">24-hour time</span>
               <USwitch
                 :model-value="store.nixie.military_time"
-                @update:model-value="(military_time) => store.setNixie({ military_time })"
+                @update:model-value="(military_time: boolean) => store.setNixie({ military_time })"
               />
             </div>
             <div class="flex items-center justify-between">
               <span class="font-medium">Blinking dots</span>
               <USwitch
                 :model-value="store.nixie.blinking_dots"
-                @update:model-value="(blinking_dots) => store.setNixie({ blinking_dots })"
+                @update:model-value="(blinking_dots: boolean) => store.setNixie({ blinking_dots })"
               />
             </div>
           </div>
@@ -81,7 +81,7 @@
             <span class="font-medium">Power</span>
             <USwitch
               :model-value="store.fibonacci.on"
-              @update:model-value="(on) => store.setFibonacci({ on })"
+              @update:model-value="(on: boolean) => store.setFibonacci({ on })"
             />
           </div>
         </UCard>
@@ -143,7 +143,7 @@
             <span class="font-medium">{{ store.isNixie ? 'Backlight' : 'Power' }}</span>
             <USwitch
               :model-value="store.ledChannel.on"
-              @update:model-value="(on) => store.setLedChannel({ on })"
+              @update:model-value="(on: boolean) => store.setLedChannel({ on })"
             />
           </div>
         </UCard>

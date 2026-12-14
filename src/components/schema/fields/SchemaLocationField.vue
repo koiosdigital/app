@@ -11,7 +11,12 @@
           {{ parsedValue?.description || 'Unknown' }}
         </span>
       </div>
-      <button type="button" class="shrink-0 rounded p-1 hover:bg-white/10" @click="clearLocation">
+      <button
+        type="button"
+        class="shrink-0 rounded p-1 hover:bg-white/10"
+        aria-label="Clear location"
+        @click="clearLocation"
+      >
         <UIcon name="i-fa6-solid:xmark" class="h-4 w-4 text-error" />
       </button>
     </div>
@@ -92,6 +97,13 @@
       </template>
     </UModal>
   </div>
+  <a
+    href="https://www.openstreetmap.org/copyright"
+    class="mt-1 block text-xs text-zinc-300 underline"
+    target="_blank"
+    rel="noopener noreferrer"
+    >© OpenStreetMap contributors</a
+  >
 </template>
 
 <script setup lang="ts">

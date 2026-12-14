@@ -79,6 +79,7 @@ class ImprovMethod implements ProvisioningMethod {
       needsSession: false,
       popType: null,
       hasCrypto: false,
+      claimAccount: false,
       supportsWifiScan: (this.capabilityBits & ImprovCapability.ScanWifi) !== 0,
       protoVer: 'improv-1.2',
     }

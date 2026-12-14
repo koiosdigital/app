@@ -26,8 +26,9 @@ export const appsApi = {
   /**
    * List all available apps with pagination and filtering
    */
-  async listApps(params: AppsListParams = {}) {
+  async listApps(params: AppsListParams = {}, signal?: AbortSignal) {
     const { data, error } = await apiClient.GET('/v1/apps', {
+      signal,
       params: {
         query: {
           search: params.search,

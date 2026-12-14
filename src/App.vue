@@ -17,7 +17,7 @@ import AppLayout from './layouts/AppLayout.vue'
          Teleports INSIDE the root element. -->
     <RouterView v-slot="{ Component }">
       <Transition name="page" mode="out-in">
-        <component :is="Component" />
+        <component :is="Component" data-route-screen />
       </Transition>
     </RouterView>
   </AppLayout>

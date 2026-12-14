@@ -89,6 +89,7 @@ for (const [set, pkg] of Object.entries(SETS)) {
 }
 
 if (missing.length) {
+  process.exitCode = 1
   console.warn(`build-icons: ${missing.length} referenced icons not found: ${missing.join(', ')}`)
 }
 

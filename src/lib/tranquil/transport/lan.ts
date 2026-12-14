@@ -1,3 +1,4 @@
+import { sampleTransport } from './metrics'
 /**
  * Tranquil LAN transport: one table reached directly on the local network.
  *
@@ -736,12 +737,18 @@ export class TranquilWebSocket {
 
     return new Promise((resolve, reject) => {
       this.cleanupStale()
+      const started = performance.now()
+      if (this.pending.has(expectedResponseType)) {
+        reject(new Error(`Already awaiting ${expectedResponseType}`))
+        return
+      }
 
       // The timeout has to be cancellable. It used to be left running on every
       // request, so a resolved call still pinned its closure — and the reject
       // it captured — for the full ten seconds.
       const timer = setTimeout(() => {
         this.pending.delete(expectedResponseType)
+        sampleTransport('lan', 'timeout', started)
         reject(new Error(`Request timeout: ${requestType}`))
       }, this.timeout)
 
@@ -753,7 +760,10 @@ export class TranquilWebSocket {
         }
 
       this.pending.set(expectedResponseType, {
-        resolve: settle(resolve),
+        resolve: settle((value: TranquilMessage) => {
+          sampleTransport('lan', 'response', started)
+          resolve(value)
+        }),
         reject: settle(reject),
         expectedResponseType,
         timestamp: Date.now(),
@@ -917,7 +927,7 @@ const RESOLVE_TIMEOUT_MS = 8000
 
 // App-lifecycle listeners are process-wide and can't be removed per instance,
 // so they are bound once and forwarded to whichever transport is current.
-let current: LanTransport | null = null
+const active: { current: LanTransport | null } = { current: null }
 let lifecycleBound = false
 function bindLifecycle(): void {
   if (lifecycleBound) return
@@ -925,15 +935,15 @@ function bindLifecycle(): void {
   // App foreground + network-online both mean "the world changed": retry
   // immediately instead of waiting out a backoff that was computed while we
   // were asleep.
-  useNetworkStatus().onReconnect(() => current?.reconnectNow())
+  useNetworkStatus().onReconnect(() => active.current?.reconnectNow())
   if (Capacitor.isNativePlatform()) {
     void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive) current?.reconnectNow()
+      if (isActive) active.current?.reconnectNow()
     })
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') current?.reconnectNow()
+      if (document.visibilityState === 'visible') active.current?.reconnectNow()
     })
   }
 }
@@ -1000,8 +1010,7 @@ function resolveById(id: string): Promise<LocalDevice | null> {
   return resolveInFlight
 }
 
-const noConnection = () =>
-  new TranquilError('No active table connection', ErrorCode.WsDisconnected)
+const noConnection = () => new TranquilError('No active table connection', ErrorCode.WsDisconnected)
 
 export class LanTransport implements TranquilTransport {
   readonly transport = 'lan' as const
@@ -1058,7 +1067,7 @@ export class LanTransport implements TranquilTransport {
       return
     }
 
-    current = this
+    active.current = this
     this.device = device
     this.rest = createTranquilRest(device.baseUrl)
     const ws = new TranquilWebSocket(device.baseUrl)
@@ -1103,7 +1112,7 @@ export class LanTransport implements TranquilTransport {
     this.ws = null
     this.rest = null
     this.device = null
-    if (current === this) current = null
+    if (active.current === this) active.current = null
     this.emit({ type: 'connected', connected: false })
     this.emit({ type: 'device', device: null })
   }
@@ -1313,7 +1322,9 @@ export class LanTransport implements TranquilTransport {
     previous: () => this.playerOp((r) => r.player.previous()),
   }
 
-  private async playerOp(op: (r: TranquilRestClient) => Promise<PlayerState>): Promise<PlayerState> {
+  private async playerOp(
+    op: (r: TranquilRestClient) => Promise<PlayerState>,
+  ): Promise<PlayerState> {
     const state = await op(this.api())
     this.emit({ type: 'playerState', state, at: Date.now() })
     return state
