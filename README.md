@@ -33,8 +33,9 @@ directory run `pnpm generate:api`, `pnpm build:native`, `pnpm typecheck` and
 `pnpm lint`. Review the generated API and icon diffs. Install the test browser
 with `pnpm exec playwright install chromium` and run
 `pnpm exec playwright test tests/boot.spec.mjs`. The tests block external traffic.
-CI needs read access to the protobuf submodule and device-api repository.
-Set `DEVICE_API_READ_TOKEN` when the workflow token cannot read that repository.
+CI uses the public protobuf submodule and the deployed merged schema at
+`https://api.koiosdigital.net/openapi.json`. Deploy contract changes before
+pushing the app types that depend on them.
 
 `pnpm build:web` creates `dist`. Set `ANALYZE=1` for an optional report outside
 the artifact. `pnpm build:native` additionally creates `native-dist` for Capacitor

@@ -27,11 +27,6 @@ jobs:
         with:
           submodules: recursive
           path: app
-      - uses: actions/checkout@v4
-        with:
-          repository: koiosdigital/device-api
-          path: device-api
-          token: ${{ secrets.DEVICE_API_READ_TOKEN || github.token }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
@@ -46,6 +41,9 @@ jobs:
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile
+          mkdir -p ../device-api
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            https://api.koiosdigital.net/openapi.json -o ../device-api/openapi.json
           pnpm generate:api
           pnpm build:native
           git diff --exit-code -- src/types/api.d.ts src/icons.generated.json
